@@ -37,6 +37,10 @@ enum HearthKeys {
 /// The first screens, in the gate's order.
 enum HearthScreen: Equatable {
     case loading
+    /// Order GAO: a phone the house does not know, with no ask kept (line 62).
+    case nameCard
+    /// Order GAO: the ask is kept; the card gave way to the asked screen (step 284, line 63).
+    case asked
     case codeCard
     case notOpen
     case open
@@ -62,10 +66,11 @@ struct SwitchAnswer: Equatable {
     }
 }
 
-/// The gate: no household shows the code card; then the server's tab decides; no answer is the calm screen, never a shelf.
+/// The gate: no household shows the name card (order GAO; the code card is one tap from it, and a kept ask shows the
+/// asked screen, HearthFirstRule); then the server's tab decides; no answer is the calm screen, never a shelf.
 enum HearthGateRule {
     static func screen(hasHousehold: Bool, answer: SwitchAnswer?) -> HearthScreen {
-        guard hasHousehold else { return .codeCard }
+        guard hasHousehold else { return .nameCard }
         guard let answer, answer.tab == true, answer.tabSetting != "off" else { return .notOpen }
 
         return .open

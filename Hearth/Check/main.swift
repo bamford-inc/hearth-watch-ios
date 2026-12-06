@@ -52,10 +52,11 @@ func body(of signature: String, in text: String) -> String {
 
 // 1. The gate's order: no household, not open, open.
 let openAnswer = SwitchAnswer(tab: true, tabSetting: "admin")
-check("gate: no household shows the code card", HearthGateRule.screen(hasHousehold: false, answer: nil) == .codeCard)
+// order GAO: no household now shows the name card first (line 62); the code card is one tap from it
+check("gate: no household shows the name card (GAO)", HearthGateRule.screen(hasHousehold: false, answer: nil) == .nameCard)
 check(
-    "gate: no household shows the code card even when the house would open",
-    HearthGateRule.screen(hasHousehold: false, answer: openAnswer) == .codeCard
+    "gate: no household shows the name card even when the house would open (GAO)",
+    HearthGateRule.screen(hasHousehold: false, answer: openAnswer) == .nameCard
 )
 check(
     "gate: a household the house has not opened to sees the calm screen",
@@ -256,11 +257,11 @@ let rawPrints = sources.filter { $0.key != "AppHealth.swift" && $0.key != "House
     }
 
 check(
-    "log: the only raw prints are the Debug HWPERF, HWPROOF, (order CGJ) HWPLAY, (order CGK) HWSWITCH and (order CGL) HWHOUSE and (order CJJ) HWFILTER and (order CPV) HWLIVE and (order DAZ) HWOFFLINE and (order DQC) HWSTOP and (order DQG) HWFIT and (order DQI) HWEND lines",
+    "log: the only raw prints are the Debug HWPERF, HWPROOF, (order CGJ) HWPLAY, (order CGK) HWSWITCH and (order CGL) HWHOUSE and (order CJJ) HWFILTER and (order CPV) HWLIVE and (order DAZ) HWOFFLINE and (order DQC) HWSTOP and (order DQG) HWFIT and (order DQI) HWEND and (order GAO) HWASK lines",
     rawPrints.allSatisfy {
         $0.contains("HWPERF") || $0.contains("HWPROOF") || $0.contains("HWPLAY") || $0.contains("HWSWITCH") || $0.contains("HWHOUSE") || $0
             .contains("HWFILTER") || $0.contains("HWLIVE") || $0.contains("\"HWOFFLINE \"") || $0.contains("\"HWSTOP ") || $0
-            .contains("\"HWFIT ") || $0.contains("\"HWEND ")
+            .contains("\"HWFIT ") || $0.contains("\"HWEND ") || $0.contains("\"HWASK sent status=")
     },
     rawPrints.joined(separator: " | ")
 )
@@ -3829,6 +3830,160 @@ check(
         && HearthAboutRule.reflow("Conditions:\n1. Keep the notice.\n2. Keep the\nlist.") == "Conditions:\n1. Keep the notice.\n2. Keep the list."
         && HearthAboutRule.reflow("----- NOTICE -----\nApache") == "----- NOTICE -----\nApache"
         && HearthAboutRule.paragraphs("A\nb\n\nC") == ["A b", "C"]
+)
+
+// Order GAO [via Engineer]: the name card, section 4 line 62 and section 5h group AA (steps 278 to 284).
+let gaoLine62 = script.components(separatedBy: "\n## 4.")
+    .dropFirst()
+    .joined()
+    .components(separatedBy: "\n62. **The name card.**")
+    .dropFirst()
+    .first?
+    .components(separatedBy: "\n63. ")
+    .first ?? ""
+let gao5h = script.components(separatedBy: "### 5h.").dropFirst().joined()
+func gaoStep(_ n: Int) -> String {
+    gao5h.components(separatedBy: "\n").first { $0.hasPrefix("\(n). ") } ?? ""
+}
+
+check(
+    "name card: line 62 and steps 278 to 284 read from the script (GAO)",
+    !gaoLine62.isEmpty && !gaoStep(278).isEmpty && !gaoStep(284).isEmpty
+)
+check(
+    "name card: line 62 holds every sentence the card draws (GAO)",
+    [
+        HearthNameWords.title,
+        HearthNameWords.help,
+        HearthNameWords.button,
+        HearthNameWords.badName,
+        HearthNameWords.noHouse,
+        HearthNameWords.full,
+        HearthNameWords.haveCode,
+        HearthNameWords.about
+    ].allSatisfy { gaoLine62.contains("\"" + $0 + "\"") }
+)
+check(
+    "name card: step 278's words (GAO)",
+    quotes(gaoStep(278)) == [HearthNameWords.title, HearthNameWords.help, HearthNameWords.button],
+    quotes(gaoStep(278)).joined(separator: " | ")
+)
+check("name card: step 279's words (GAO)", quotes(gaoStep(279)) == [HearthNameWords.haveCode, HearthNameWords.about])
+check("name card: step 280's words (GAO)", quotes(gaoStep(280)) == [HearthNameWords.button, HearthNameWords.badName])
+check("name card: step 281's words (GAO)", quotes(gaoStep(281)) == [HearthNameWords.button, HearthNameWords.noHouse])
+check("name card: step 282's words (GAO)", quotes(gaoStep(282)) == [HearthNameWords.button, HearthNameWords.full])
+check(
+    "name card: step 283 opens step 58's card (GAO)",
+    quotes(gaoStep(283)) == [HearthNameWords.haveCode, HearthWords.codeTitle] && gaoStep(283).contains("step 58")
+)
+check("name card: step 284's words (GAO)", quotes(gaoStep(284)) == [HearthNameWords.button, HearthNameWords.asked])
+check(
+    "name card: no sentence carries Jellyfin, Swiftfin, server, token, transcode or policy (GAO)",
+    ![
+        HearthNameWords.title,
+        HearthNameWords.help,
+        HearthNameWords.button,
+        HearthNameWords.haveCode,
+        HearthNameWords.about,
+        HearthNameWords.badName,
+        HearthNameWords.noHouse,
+        HearthNameWords.full,
+        HearthNameWords.asked,
+        HearthNameWords.back
+    ]
+        .contains { w in banned.contains { w.lowercased().contains($0.lowercased()) } }
+)
+// the house's rule, case for case with media_people.py's tests (order GAE)
+let gaoGood = [
+    "walkout",
+    "Mary Ann",
+    "O'Brien",
+    "O\u{2019}Brien",
+    "Jean-Luc",
+    "  Ann  ",
+    "Zoë",
+    String(repeating: "a", count: 24),
+    "José María"
+]
+let gaoBad = ["", "   ", String(repeating: "a", count: 25), "Walk3r", "a<b", "a_b", "Hi!", "- '", "a\nb", "A.B", "12"]
+check(
+    "name rule: good names are taken, trimmed (GAO)",
+    gaoGood.allSatisfy { HearthNameRule.clean($0) != nil } && HearthNameRule.clean("  Ann  ") == "Ann"
+)
+check("name rule: bad names are refused before anything is sent (GAO)", gaoBad.allSatisfy { HearthNameRule.clean($0) == nil })
+check(
+    "name rule: the button is greyed until the field holds a letter (GAO)",
+    !HearthNameRule.buttonOn("") && !HearthNameRule.buttonOn("   ") && !HearthNameRule.buttonOn("12") && HearthNameRule.buttonOn("a")
+        && HearthNameRule.buttonOn("Walk3r")
+)
+let gaoTok = String(repeating: "x", count: 43)
+check(
+    "ask: a 200 with a waiting token is the asked screen and the token kept; nothing else is (GAO)",
+    { () -> Bool in
+        let o = HearthAskRule.outcome(
+            status: 200,
+            data: Data("{\"token\":\"\(gaoTok)\",\"words\":[\"maple\",\"lantern\"],\"state\":\"waiting\"}".utf8)
+        )
+        return o.0 == .asked && o.1 == gaoTok
+    }()
+        && HearthAskRule.token(status: 200, data: Data("{\"error\":\"x\"}".utf8)) == nil
+        && HearthAskRule.token(status: 200, data: Data("{\"token\":\"short\",\"state\":\"waiting\"}".utf8)) == nil
+        && HearthAskRule.token(status: 200, data: Data("{\"token\":\"\(gaoTok)\",\"state\":\"in\"}".utf8)) == nil
+        && HearthAskRule.token(status: 201, data: Data("{\"token\":\"\(gaoTok)\",\"state\":\"waiting\"}".utf8)) == nil
+)
+check(
+    "ask: answers read by code: 400 the name line, 429 the full line, no answer or anything else the can't-reach line (GAO)",
+    HearthAskRule.refusal(status: 400) == HearthNameWords.badName && HearthAskRule.refusal(status: 429) == HearthNameWords.full
+        && [0, 401, 404, 500, 502, 503].allSatisfy { HearthAskRule.refusal(status: $0) == HearthNameWords.noHouse }
+)
+check(
+    "ask: the body is the name, the phone's id and its kind, nothing else (GAO)",
+    HearthAskRule.body(name: "Ann", device: "d", model: "iPhone") == ["name": "Ann", "device": "d", "device_name": "iPhone"]
+)
+check(
+    "first screen: a kept ask is the asked screen, never the name card again; the code card only when asked for (GAO)",
+    HearthFirstRule.screen(asking: false, wantsCode: false) == .nameCard && HearthFirstRule.screen(asking: true, wantsCode: false) == .asked
+        && HearthFirstRule.screen(asking: false, wantsCode: true) == .codeCard
+)
+let gaoCard = sources["HearthNameCard.swift"] ?? ""
+let gaoGate = sources["HearthGate.swift"] ?? ""
+let gaoSend = body(of: "static func send(", in: gaoCard)
+check(
+    "ask: sent to the house's public name only, with no token, on an ephemeral session (GAO)",
+    gaoSend.contains("HearthLink.tunnel.appending(path: \"media/ask\")") && !gaoSend.contains("HearthLink.base")
+        && !gaoSend.contains("HearthLink.lan") && !gaoSend.contains("Authorization") && gaoSend.contains("configuration: .ephemeral")
+)
+check(
+    "ask: the token is kept with setOwn in the app's own group, and only there (GAO)",
+    gaoSend.contains("HearthKeychain.setOwn(HearthAskKeys.tokenItem, token)")
+        && sources.filter { $0.value.contains("HearthAskKeys.tokenItem") }.keys.sorted() == ["HearthGate.swift", "HearthNameCard.swift"]
+)
+check(
+    "ask: no log line carries the name or the token (GAO)",
+    !gaoCard.components(separatedBy: "\n")
+        .contains {
+            $0
+                .contains("HearthLog.line(") &&
+                ($0.contains("\\(name") || $0.contains("\\(token") || $0.contains("\\(typed") || $0.contains("\\(value"))
+        }
+        && HearthLog.scrub(gaoTok.replacing("x", with: "Ab")) == "<hidden>"
+)
+check(
+    "ask: the HWASK line is Debug only (GAO)",
+    gaoCard.contains("#if DEBUG\n        NSLog(\"%@\", \"HWASK sent status=") && gaoCard.components(separatedBy: "HWASK").count == 2
+)
+check(
+    "gate: no household decides by HearthFirstRule with the kept ask; the household path is unchanged (GAO)",
+    gaoGate.contains("HearthFirstRule.screen(asking: asking, wantsCode: wantsCode)")
+        && gaoGate.contains("guard let m = household.current() else {")
+        && gaoGate.contains("case .nameCard:") && gaoGate.contains("case .asked:")
+        && gaoGate.contains("HearthCodeBack { model.backToNameCard() }")
+)
+check(
+    "name card: the two quiet taps open the code card and About, nothing sent (GAO)",
+    gaoCard.contains("model.showCodeCard()") && gaoCard.contains("HearthAboutPage()")
+        && body(of: "func showCodeCard()", in: gaoGate).contains("screen = .codeCard")
+        && !body(of: "func showCodeCard()", in: gaoGate).contains("URLRequest")
 )
 
 print("\(passed + failed) checks, \(passed) passed, \(failed) failed")

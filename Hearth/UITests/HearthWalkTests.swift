@@ -71,8 +71,26 @@ final class HearthWalkTests: XCTestCase {
 
     private func assertNothingAsked(_ a: XCUIApplication) {
         XCTAssertFalse(a.textFields["hw.code.field"].exists, "the code card is on screen")
+        XCTAssertFalse(a.textFields["hw.name.field"].exists, "the name card is on screen") // order GAO
         XCTAssertEqual(a.secureTextFields.count, 0, "a password field is on screen")
         XCTAssertFalse(a.staticTexts["hw.notopen.title"].exists, "the calm screen is on screen")
+    }
+
+    /// Order GAO: a phone the house does not know opens on the name card; steps 58 to 60 are walked with the tap on
+    /// "I have a household code" first (script 5h, the code card from the build that holds group AA).
+    private func codeCard(_ a: XCUIApplication) -> XCUIElement {
+        let field = a.textFields["hw.code.field"]
+        let haveCode = a.buttons["hw.name.code"]
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline, !field.exists, !haveCode.exists {
+            usleep(200_000)
+        }
+        if haveCode.exists {
+            XCTAssertEqual(haveCode.label, "I have a household code")
+            haveCode.tap()
+        }
+        XCTAssertTrue(field.waitForExistence(timeout: 30), "no code card")
+        return field
     }
 
     // MARK: group A, steps 2 then 1
@@ -105,8 +123,7 @@ final class HearthWalkTests: XCTestCase {
     func testH58CodeCard() {
         let a = app()
         a.launch()
-        let field = a.textFields["hw.code.field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "no code card")
+        let field = codeCard(a)
         XCTAssertEqual(a.staticTexts["hw.code.title"].label, "Type your household code.")
         XCTAssertEqual(a.staticTexts["hw.code.help"].label, "Ask Alfred for one. A code works once.")
         XCTAssertEqual(a.textFields.count, 1, "more than one field")
@@ -119,8 +136,7 @@ final class HearthWalkTests: XCTestCase {
         let code = try XCTUnwrap(env["HW_CODE"], "no HW_CODE given")
         let a = app()
         a.launch()
-        let field = a.textFields["hw.code.field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "no code card")
+        let field = codeCard(a)
         field.tap()
         field.typeText(code)
         let title = a.staticTexts["hw.notopen.title"]
@@ -157,8 +173,7 @@ final class HearthWalkTests: XCTestCase {
         let code = given.count >= 8 ? given : String((0 ..< 8).map { _ in alphabet.randomElement()! })
         let a = app()
         a.launch()
-        let field = a.textFields["hw.code.field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 30), "no code card")
+        let field = codeCard(a)
         field.tap()
         field.typeText(code)
         let refusal = a.staticTexts["hw.code.refusal"]

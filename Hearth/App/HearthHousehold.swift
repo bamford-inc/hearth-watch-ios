@@ -61,8 +61,9 @@ final class HearthHousehold: ObservableObject {
         HearthLog.line("household (\(m.source.rawValue)) refused by the house: forgotten")
     }
 
-    /// The device id the code card redeems with: made once, kept in the app's own group.
-    private func ownDeviceID() -> String {
+    /// The device id the code card redeems with (and, since order GAO, the name card asks with): made once, kept in the
+    /// app's own group.
+    func ownDeviceID() -> String {
         if let id = HearthKeychain.getOwn(HearthKeys.deviceItem) {
             return id
         }

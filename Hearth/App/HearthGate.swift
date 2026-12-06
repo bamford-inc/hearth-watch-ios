@@ -32,6 +32,8 @@ final class HearthGateModel: ObservableObject {
     }
 
     private var again = false
+    /// Order GAO: the person tapped "I have a household code" on the name card; back clears it.
+    private var wantsCode = false
     private static let launched = Date()
     private static var perfLogged = false
     private static var healthStarted = false
@@ -79,8 +81,10 @@ final class HearthGateModel: ObservableObject {
             if UserDefaults.standard.string(forKey: HearthSeed.seededForKey) != nil {
                 await HearthSeed.clear()
             }
-            screen = .codeCard
-            HearthLog.line("gate (\(why)): no household: the code card")
+            // order GAO: the name card first; a kept ask shows the asked screen, never the name card again
+            let asking = HearthKeychain.getOwn(HearthAskKeys.tokenItem) != nil
+            screen = HearthFirstRule.screen(asking: asking, wantsCode: wantsCode)
+            HearthLog.line("gate (\(why)): no household: \(screen)")
             return
         }
 
@@ -201,7 +205,9 @@ final class HearthGateModel: ObservableObject {
         HearthSwitch.shared.forget() // order CGK
         HearthHouse.shared.forget() // order CGL
         await HearthSeed.clear()
-        screen = household.current() == nil ? .codeCard : .loading
+        screen = household.current() == nil
+            ? HearthFirstRule.screen(asking: HearthKeychain.getOwn(HearthAskKeys.tokenItem) != nil, wantsCode: wantsCode)
+            : .loading
         if screen == .loading {
             again = true
         }
@@ -222,6 +228,21 @@ final class HearthGateModel: ObservableObject {
         guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return (0, nil) }
 
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, data)
+    }
+
+    /// Order GAO: "I have a household code" opens the code card of line 14; nothing is sent to the house.
+    func showCodeCard() {
+        wantsCode = true
+        screen = .codeCard
+        HearthLog.line("gate: the code card, from the name card")
+    }
+
+    /// Order GAO: the code card's way back lands on the name card.
+    func backToNameCard() {
+        wantsCode = false
+        household.refusal = nil
+        screen = HearthFirstRule.screen(asking: HearthKeychain.getOwn(HearthAskKeys.tokenItem) != nil, wantsCode: false)
+        HearthLog.line("gate: back to \(screen)")
     }
 
     func submit(_ typed: String) async {
@@ -274,8 +295,20 @@ struct HearthGate: View {
             case .loading:
                 HearthCanvas()
 
+            case .nameCard:
+                HearthNameCard(model: model)
+                    .screenTiming("name-card")
+
+            case .asked:
+                HearthAskedView()
+                    .screenTiming("asked")
+
             case .codeCard:
                 HearthCodeCard(model: model)
+                    .overlay(alignment: .topLeading) {
+                        // order GAO: the way back to the name card (line 62)
+                        HearthCodeBack { model.backToNameCard() }
+                    }
                     .screenTiming("code-card")
 
             case .notOpen:
