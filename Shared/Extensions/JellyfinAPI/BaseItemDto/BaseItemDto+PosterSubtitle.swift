@@ -12,6 +12,10 @@ import JellyfinAPI
 extension BaseItemDto {
 
     func posterSubtitle(using field: PosterSubtitleField) -> String? {
+        // Hearth Watch (order CLC): a film series' tile on the home carries its count under its name
+        if let words = HearthSeriesTiles.words(self) {
+            return words
+        }
         let value: String? = if let extraType {
             extraType.displayTitle
         } else if type == .person {

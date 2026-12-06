@@ -94,6 +94,11 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
         playbackIntent = newPlaybackIntent
         randomBackdropItem = newRandomBackdropItem
 
+        // Hearth Watch (order CLB): a film series' page is its head and its films, first to last (Hearth/App/HearthSeries.swift)
+        if HearthSeriesPage.isSeries(fullItem) {
+            return try await HearthSeriesPage.groups(for: fullItem, userSession: userSession)
+        }
+
         return try await _makeGroups(
             item: fullItem,
             itemID: id
@@ -218,12 +223,8 @@ final class ItemContentGroupProvider: ViewModel, ContentGroupProvider {
             .makeGroups(environment: .default)
 
         case .channel, .liveTvChannel, .tvChannel:
-            PosterGroup(
-                id: "channel-programs",
-                library: ChannelScheduleLibrary(channel: item),
-                posterDisplayType: .landscape,
-                posterSize: .small
-            )
+            // Hearth Watch (order DHA): the channel's Now and Next lines, or the no-guide words, for upstream's programme row
+            HearthGuidePageGroup(channelID: item.id)
 
         default:
             []

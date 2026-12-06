@@ -207,7 +207,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                         .frame(maxWidth: .infinity)
                         .frame(height: 40)
                         .padding(.vertical)
-                } else if item.canBeRecorded {
+                } else if item.canBeRecorded, HearthGuideRecord.shown { // Hearth Watch (order DHA): Record is on no screen
                     recordButtons
                         .frame(maxWidth: .infinity)
                         .padding(.vertical)
@@ -269,7 +269,7 @@ extension MediaInfoSupplement: VideoPlayerSupplement {
                     } content: {
                         fromBeginningButton
                     }
-                } else if item.canBeRecorded {
+                } else if item.canBeRecorded, HearthGuideRecord.shown { // Hearth Watch (order DHA): Record is on no screen
                     recordButtons
                 }
             }

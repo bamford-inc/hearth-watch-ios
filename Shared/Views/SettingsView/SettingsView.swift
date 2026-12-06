@@ -41,10 +41,14 @@ struct SettingsView: View {
     // MARK: - Body
 
     var body: some View {
-        Form(image: .jellyfinBlobBlue) {
-            serverSection
+        // Hearth Watch (order CGI): the house's gear over Settings, not the borrowed app's mark
+        Form(systemImage: "gearshape.fill") {
+            // Hearth Watch (order CGH): no user, server, dashboard or Switch User rows; signing out is Hearth and Home's
+            // Hearth Watch (order CGL): House, the one section that belongs to the house
+            HearthHouseSection()
             customizeSection
             diagnosticsSection
+            HearthAboutSection() // Hearth Watch (order FZG): About, the build, its source and the notices
         }
         #if os(iOS)
         .navigationTitle(L10n.settings)
@@ -146,15 +150,9 @@ struct SettingsView: View {
     private var diagnosticsSection: some View {
         Section {
 
-            if ExperimentalSettingsView.isEnabled {
-                ChevronButton(L10n.experimental) {
-                    router.route(to: .experimentalSettings)
-                }
-            }
+            // Hearth Watch (order CGI): no Experimental row
 
-            ChevronButton(L10n.logs) {
-                router.route(to: .log)
-            }
+            // Hearth Watch (order CGH): no Logs row (it shows addresses and requests)
 
             #if DEBUG
             ChevronButton("Debug") {

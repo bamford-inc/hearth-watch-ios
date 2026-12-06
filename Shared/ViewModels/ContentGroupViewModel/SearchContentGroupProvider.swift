@@ -38,11 +38,11 @@ struct SearchContentGroupProvider: ContentGroupProvider {
             itemTypes: [
                 BaseItemKind.movie,
                 .series,
-                .boxSet,
+                // Hearth Watch (order CLB): no row of its own for a film series; the house puts it first among the films
                 .episode,
                 .musicVideo,
                 .video,
-                .liveTvProgram,
+                // Hearth Watch (order DHA): search finds channels and never a programme
                 .tvChannel,
                 .musicArtist,
             ]

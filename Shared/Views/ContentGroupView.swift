@@ -51,7 +51,7 @@ struct ContentGroupView<Provider: ContentGroupProvider>: View {
                         .frame(height: 0)
                         .id("top")
 
-                    ContentGroupVStack(groups: viewModel.groups)
+                    HearthStopShelf(providerID: viewModel.provider.id, groups: viewModel.groups) // Hearth Watch (order DQG)
                         .edgePadding(viewLayout.isLarge && !contentGroupOptions.contains(.ignoreSafeAreaTop) ? .vertical : .bottom)
                         .padding(
                             .top,
@@ -102,19 +102,30 @@ struct ContentGroupView<Provider: ContentGroupProvider>: View {
                     contentView
                 }
 
+            // Hearth Watch (order CGI): the home's kept rows in place of the wait or the error, until the answer
             case .error:
-                viewModel.error.map(ErrorView.init)
-                    #if os(tvOS)
-                        .coordinatedFocus(.fallback)
-                    #endif
+                HearthKeptShelfGate(providerID: viewModel.provider.id) {
+                    // order EDV: with the house not answering, the band above says so; no upstream "server" view under it
+                    if HearthReach.shared.unreachable {
+                        Color.clear
+                            .accessibilityIdentifier("hw.media.noanswer")
+                    } else {
+                        viewModel.error.map(ErrorView.init)
+                            #if os(tvOS)
+                                .coordinatedFocus(.fallback)
+                            #endif
+                    }
+                }
 
             case .initial, .refreshing:
-                ProgressView()
-                    #if os(tvOS)
-                        .coordinatedFocus(.placeholder)
-                    #endif
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .ignoresSafeArea(edges: .all)
+                HearthKeptShelfGate(providerID: viewModel.provider.id) {
+                    ProgressView()
+                        #if os(tvOS)
+                            .coordinatedFocus(.placeholder)
+                        #endif
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .ignoresSafeArea(edges: .all)
+                }
             }
         }
     }
@@ -147,9 +158,10 @@ struct ContentGroupView<Provider: ContentGroupProvider>: View {
         }
         .animation(.linear(duration: 0.2), value: viewModel.state)
         .animation(.linear(duration: 0.2), value: viewModel.background.states)
-        .navigationTitle(viewModel.provider.displayTitle)
+        // Hearth Watch (order CGK): the home carries the pill where its title was (render home-pill-2)
+        .navigationTitle(viewModel.provider.id == HearthKept.homeID ? "" : viewModel.provider.displayTitle)
         #if os(iOS)
-        .toolbarTitleDisplayMode(router.isRootOfPath ? .inlineLarge : .inline)
+        .toolbarTitleDisplayMode(router.isRootOfPath && viewModel.provider.id != HearthKept.homeID ? .inlineLarge : .inline)
         #elseif os(tvOS)
         .toolbar(router.isRootOfPath ? .hidden : .automatic, for: .navigationBar)
         #endif
@@ -173,5 +185,9 @@ struct ContentGroupView<Provider: ContentGroupProvider>: View {
             }
         }
         .environmentObject(focusCoordinator)
+        // Hearth Watch (order CGI): the rows as drawn are kept on the phone, per mode
+        .hearthKeepsShelf(viewModel)
+        // Hearth Watch (order CGK): the switch's pill on the home, and the rows asked again after a switch
+        .hearthSwitchOnHome(viewModel)
     }
 }

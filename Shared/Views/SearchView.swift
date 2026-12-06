@@ -36,9 +36,13 @@ struct SearchView: View {
     @TabItemSelected
     private var tabItemSelected
 
+    @ObservedObject
+    private var hearthFit = HearthStopFit.shared
+
     private var suggestionsView: some View {
         VStack(spacing: 20) {
-            ForEach(viewModel.suggestions) { item in
+            // Hearth Watch (order DVQ, walk DVF step 242): under a stop time only a title that is on the shelf
+            ForEach(viewModel.suggestions.filter { hearthFit.fits($0) }) { item in
                 Button(item.displayTitle) {
                     searchQuery = item.displayTitle
                 }
@@ -81,13 +85,13 @@ struct SearchView: View {
 
                     case .initial:
                         if viewModel.canSearch {
-                            if viewModel.isEmpty {
-                                Text(L10n.noResults)
-                            } else {
-                                ContentGroupVStack(
-                                    groups: viewModel.itemContentGroupViewModel.groups
-                                )
-                            }
+                            // Hearth Watch (order CGK): the query named, and Family mode's line (script section 4 line 1);
+                            // order DQG: and the same when no film found ends by the stop time
+                            HearthStopSearch(
+                                query: searchQuery,
+                                empty: viewModel.isEmpty,
+                                groups: viewModel.itemContentGroupViewModel.groups
+                            )
                         } else {
                             suggestionsView
                         }
@@ -119,10 +123,19 @@ struct SearchView: View {
         .onChange(of: searchQuery) {
             viewModel.search(query: searchQuery)
         }
+        #if os(iOS)
+        // Hearth Watch (order CLE): the field is on the screen at once, no pull-down
+        .searchable(
+            text: $searchQuery,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: L10n.search
+        )
+        #else
         .searchable(
             text: $searchQuery,
             prompt: L10n.search
         )
+        #endif
         .environmentObject(focusCoordinator)
         #if os(tvOS)
         .modifier(SearchSafeAreaModifier())
@@ -133,7 +146,8 @@ struct SearchView: View {
         #if os(iOS)
         .navigationBarFilterDrawer(
             viewModel: viewModel.filterViewModel,
-            types: enabledDrawerFilters
+            // Hearth Watch (order CLE): no "Filters" chip here; that word is the house page behind the gear
+            types: enabledDrawerFilters.filter { $0 != .traits }
         )
         #endif
     }

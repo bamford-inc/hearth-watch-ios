@@ -1,0 +1,16 @@
+//
+// Hearth Watch (order GKB) [via Engineer]: the stand-ins a stranger's clone builds with. Ours, MPL-2.0.
+// The house's own values are in XcodeConfig/House.xcconfig, never tracked (.gitignore, like upstream's
+// DevelopmentTeam.xcconfig); Hearth.xcconfig reads this file first and that one after it, so the house's values win.
+// Every key here is one of Hearth/App/HearthConfig.swift's settings; its standIns are these values, word for word.
+// A "//" is written "/$()/" in an xcconfig.
+//
+
+HW_TEAM_ID =
+HW_BUNDLE_ID = com.example.hearthwatch
+HW_HOUSEHOLD_GROUP = com.example.hearth.household
+HW_HOUSEHOLD_SERVICE = com.example.homehub
+HW_LAN_URL = http:/$()/192.0.2.10:8095
+HW_TUNNEL_URL = https:/$()/house.example
+HW_ADULTS = robin,sam
+HW_ADULT_NAMES = Robin,Sam

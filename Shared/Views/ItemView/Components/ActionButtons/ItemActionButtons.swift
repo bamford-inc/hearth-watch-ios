@@ -92,7 +92,10 @@ struct ItemActionButtons: View {
         for provider: ItemContentGroupProvider,
         enabledTrailers: TrailerSelection
     ) -> Bool {
-        switch button {
+        // Hearth Watch (order CGI): no editing, deleting or refreshing a film, its subtitle files, or recording
+        guard !HearthHide.itemActions.contains(button) else { return false }
+
+        return switch button {
         case .played:
             provider.item.canBePlayed
         case .favorited:

@@ -35,7 +35,8 @@ extension BaseItemDto {
 extension BaseItemDto: Displayable {
 
     var displayTitle: String {
-        name ?? L10n.unknown
+        // Hearth Watch (order CLB): a film series' name without a last word "Collection", on every screen that draws it
+        type == .boxSet ? HearthSeriesRule.name(name ?? L10n.unknown) : name ?? L10n.unknown
     }
 }
 

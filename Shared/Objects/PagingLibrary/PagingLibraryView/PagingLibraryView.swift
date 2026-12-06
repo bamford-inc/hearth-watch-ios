@@ -41,6 +41,8 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
     private var focusCoordinator = FocusCoordinator(waitingFor: Focus.firstElement.rawValue)
     @StateObject
     private var gridProxy = CollectionVGridProxy()
+    @ObservedObject
+    private var hearthFit = HearthStopFit.shared // Hearth Watch (order DQG): under a stop time, what ends in time
     @StateObject
     private var viewModel: PagingLibraryViewModel<Library>
 
@@ -107,7 +109,7 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
         GeometryReader { geometry in
 
             CollectionVGrid(
-                uniqueElements: viewModel.displayedElements,
+                uniqueElements: hearthFit.keep(viewModel.displayedElements, place: "media"), // Hearth Watch (order DQG)
                 layout: Element.layout(
                     for: libraryStyle,
                     options: libraryStyleOptions,
@@ -201,6 +203,10 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
                 case .content:
                     if viewModel.isSearchActive, viewModel.background.is(.searching) {
                         ProgressView()
+                    } else if hearthFit.standing, hearthFit.keep(viewModel.displayedElements, place: "media").isEmpty,
+                              viewModel.displayedElements.contains(where: { HearthStopFit.item($0).map(HearthStopFit.isFilm) ?? false })
+                    {
+                        HearthStopNothingFits() // Hearth Watch (order DQG): line 50, nothing ends in time
                     } else if viewModel.displayedElements.isEmpty {
                         ContentUnavailableView(
                             viewModel.isSearchActive ? L10n.noResults.localizedCapitalized : L10n.noItems.localizedCapitalized,
@@ -215,10 +221,16 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
                     }
 
                 case .error:
-                    viewModel.error.map(ErrorView.init)
-                        #if os(tvOS)
-                            .coordinatedFocus(.fallback)
-                        #endif
+                    // order EDV: with the house not answering, the band above says so; no upstream "server" view under it
+                    if HearthReach.shared.unreachable || HearthLiveRule.noAnswer(viewModel.error) {
+                        Color.clear
+                            .accessibilityIdentifier("hw.media.noanswer")
+                    } else {
+                        viewModel.error.map(ErrorView.init)
+                            #if os(tvOS)
+                                .coordinatedFocus(.fallback)
+                            #endif
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -256,7 +268,11 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
         .animation(.linear(duration: 0.2), value: viewModel.elements)
         .animation(.linear(duration: 0.2), value: viewModel.searchElements)
         .navigationTitle(displayTitle ?? viewModel.library.parent.displayTitle)
-        .errorMessage($viewModel.error)
+        // Hearth Watch (order EDV): no upstream alert over Live TV, nor for a house that did not answer
+        .errorMessage(HearthLiveRule.libraryAlert(
+            live: viewModel.library is HearthLiveChannels,
+            noAnswer: HearthReach.shared.unreachable || HearthLiveRule.noAnswer(viewModel.error)
+        ) ? $viewModel.error : .constant(nil))
         #if os(tvOS)
         .toolbarVisibility(.hidden, for: .navigationBar)
         #else
@@ -288,7 +304,12 @@ struct PagingLibraryView<Library: PagingLibrary>: View where Library.Element: Li
         }
         #else
         .navigationBarMenuButton(
-            isLoading: viewModel.background.is(.gettingNextPage) || viewModel.background.is(.gettingNextSearchPage)
+            isLoading: viewModel.background.is(.gettingNextPage) || viewModel.background.is(.gettingNextSearchPage),
+            // Hearth Watch (order EDV): the iPad's guide has no three-dot button
+            isHidden: HearthLiveRule.libraryMenuHidden(
+                live: viewModel.library is HearthLiveChannels,
+                pad: UIDevice.current.userInterfaceIdiom == .pad
+            )
         ) {
             menuContent
         }

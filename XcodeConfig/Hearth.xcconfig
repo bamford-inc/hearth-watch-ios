@@ -1,0 +1,9 @@
+//
+// Hearth Watch (order CGH) [via Engineer]: our identity, tracked. Since order GKB its values are the house file's:
+// XcodeConfig/House.xcconfig (never tracked) when it is there, else the stand-ins of House.example.xcconfig.
+//
+
+#include "House.example.xcconfig"
+#include? "House.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = $(HW_BUNDLE_ID)

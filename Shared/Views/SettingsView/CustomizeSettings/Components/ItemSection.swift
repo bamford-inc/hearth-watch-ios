@@ -54,19 +54,7 @@ extension CustomizeSettingsView {
                     Toggle(L10n.showRecommendations, isOn: $shouldShowRecommendations)
                 }
 
-                Section(L10n.buttons) {
-                    ChevronButton(L10n.barButtons) {
-                        router.route(to: .itemActionBarButtonSelector(
-                            selectedButtonsBinding: $barActionButtons
-                        ))
-                    }
-
-                    ChevronButton(L10n.menuButtons) {
-                        router.route(to: .itemActionMenuButtonSelector(
-                            selectedButtonsBinding: $menuActionButtons
-                        ))
-                    }
-                }
+                // Hearth Watch (order CGI): no film-page button lists (they offer Edit, Delete and Refresh Metadata)
 
                 Section {
                     Toggle(L10n.showMissingSeasons, isOn: $shouldShowMissingSeasons)

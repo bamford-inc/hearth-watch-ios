@@ -45,6 +45,10 @@ extension VideoPlayer.PlaybackControls.Toolbar {
             if !isChromecastEnabled {
                 filteredButtons.removeAll(equalTo: .playbackDestination)
             }
+            // Hearth Watch (order CJJ): not offered while a row is on; nothing shows the mute holds on the other screen
+            if !HearthFilterRule.airPlayOffered(on: HearthFilter.shared.playing?.on == true) {
+                filteredButtons.removeAll(equalTo: .playbackDestination)
+            }
             #elseif os(tvOS)
             filteredButtons.removeAll(equalTo: .pictureInPicture)
             #endif
@@ -99,7 +103,11 @@ extension VideoPlayer.PlaybackControls.Toolbar {
         }
 
         private var menuActionButtons: [VideoPlayerActionButton] {
+            #if os(iOS)
+            HearthPlayerFiltersMenu.with(resolvedActionButtons(rawMenuActionButtons)) // Hearth Watch (order CJP): Filters
+            #else
             resolvedActionButtons(rawMenuActionButtons)
+            #endif
         }
 
         private var menuSystemImage: String {
@@ -146,6 +154,8 @@ extension VideoPlayer.PlaybackControls.Toolbar {
                 GestureLock()
             case .playbackDestination:
                 PlaybackDestination()
+            case .hearthFilters:
+                HearthPlayerFiltersEntry()
             #endif
             case .subtitleOffset:
                 SubtitleOffset()

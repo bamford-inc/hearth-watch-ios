@@ -19,13 +19,7 @@ struct SettingsBarButton: View {
                 // Seems necessary for button layout
                 Image(systemName: "gearshape.fill")
             } content: {
-                UserProfileImage(
-                    userID: userSession.user.id,
-                    source: userSession.userData.profileImageSource(
-                        client: userSession.client
-                    ),
-                    pipeline: .Swiftfin.local
-                )
+                HearthGear()
             }
         }
         .accessibilityLabel(L10n.settings)

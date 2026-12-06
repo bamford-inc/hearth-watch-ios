@@ -60,6 +60,7 @@ struct VideoPlayer: View {
         } playbackControls: {
             PlaybackControls()
         }
+        .overlay { HearthPlayerLine(mediaSession: mediaSession) } // Hearth Watch (order CGJ): the player's line
         .onAppear {
             if mediaSession.player == nil, mediaSession.state != .stopped {
                 mediaSession.attach(player: Defaults[.VideoPlayer.mediaPlayerType].makePlayer())
@@ -82,7 +83,11 @@ struct VideoPlayer: View {
         }
         .alert(
             L10n.error,
-            isPresented: .constant(mediaSession.state == .error)
+            // Hearth Watch (order CPV): not for a live channel, whose line the player shows
+            isPresented: .constant(HearthLiveRule.upstreamAlert(
+                failed: mediaSession.state == .error,
+                isLive: HearthLive.isLive(mediaSession.item)
+            ))
         ) {
             Button(L10n.retry) { mediaSession.retry() }
 

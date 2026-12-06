@@ -37,6 +37,11 @@ enum MediaPlayerItemResolver {
             throw ErrorMessage(L10n.unknownError)
         }
 
+        // Hearth Watch (order DAZ): a film on the device plays the device's copy, with nothing connected
+        if let offline = try HearthOffline.shared.playerItem(intent, profile: profile, userSession: userSession) {
+            return offline
+        }
+
         let storedItem = try await userSession.getFullItem(initialItem)
         guard var item = storedItem.value, intent.entry.value != nil else { throw ItemStore.StoreError.itemUnavailable }
 
@@ -46,7 +51,12 @@ enum MediaPlayerItemResolver {
         }
 
         configuration.prepare(for: item, source: initialMediaSource, profile: profile)
-        let maxBitrate = try await getMaxBitrate(configuration: configuration, userSession: userSession)
+        // Hearth Watch (orders CGJ, DFT): at home and away upstream's own ask, never under the film's own rate, no height
+        // limit; after a stall the step down's ask
+        configuration.maxResolution = HearthCap.maxResolution(configuration.maxResolution)
+        let maxBitrate = try await HearthCap.maxBitrate(film: initialMediaSource.bitrate) {
+            try await getMaxBitrate(configuration: configuration, userSession: userSession)
+        }
         let deviceProfile = profile.deviceProfile(
             configuration: configuration,
             maxBitrate: maxBitrate,
@@ -62,6 +72,11 @@ enum MediaPlayerItemResolver {
             playbackInfo.enableDirectPlay = false
             playbackInfo.enableDirectStream = false
             playbackInfo.enableTranscoding = true
+        }
+
+        // Hearth Watch (order CPV): a live channel is never played direct; the house carries it
+        if !HearthLiveRule.directPlayAllowed(isLive: HearthLive.isLive(item)) {
+            playbackInfo.enableDirectPlay = false
         }
 
         playbackInfo.deviceProfile = deviceProfile

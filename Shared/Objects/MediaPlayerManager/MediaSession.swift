@@ -245,7 +245,7 @@ final class MediaSession {
 
     @discardableResult
     func playNewItem(intent: PlaybackIntent) -> Task<Void, Never>? {
-        guard state != .stopped else { return nil }
+        guard state != .stopped, HearthStopEnd.mayStart(intent) else { return nil }
         guard player != nil else {
             self.intent = intent
             return nil
@@ -490,7 +490,9 @@ final class MediaSession {
     func ended(from player: any MediaPlayer) {
         guard self.player === player, playbackItem != nil, state == .preparing || state == .playback,
               !isSeeking, !item.isLiveStream else { return }
-        guard let queue, userSession.userData.configuration?.enableNextEpisodeAutoPlay == true else {
+        guard HearthStopEnd.nextPlaysByItself(item, setting: userSession.userData.configuration?.enableNextEpisodeAutoPlay == true),
+              let queue
+        else {
             stop()
             return
         }
@@ -509,7 +511,10 @@ final class MediaSession {
                 let next = try await queue.next()
                 guard !Task.isCancelled, let self, resolutionID == id, state != .stopped else { return }
 
-                if let next, userSession.userData.configuration?.enableNextEpisodeAutoPlay == true {
+                if let next, HearthStopEnd.nextPlaysByItself(
+                    item,
+                    setting: userSession.userData.configuration?.enableNextEpisodeAutoPlay == true
+                ) {
                     playNewItem(intent: next)
                 } else {
                     stop()

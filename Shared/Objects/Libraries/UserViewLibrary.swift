@@ -48,6 +48,7 @@ struct UserViewLibrary: PagingLibrary {
                 CollectionType.supportedCases.contains(patch.value.collectionType ?? .folders) &&
                     !excludedLibraryIDs.contains(patch.value.id ?? "")
             }
+            .hearthLiveLast { $0.value.collectionType == .livetv } // Hearth Watch (order CPV): under Movies and Shows
     }
 
     func materialize(_ page: [ItemPatch], pageState: LibraryPageState) throws -> [UserViewLibraryElement] {
@@ -58,6 +59,7 @@ struct UserViewLibrary: PagingLibrary {
         }
 
         return elements.prepending(.favorites, if: Defaults[.Customization.Library.showFavorites])
+            .appending(.hearthDownloads, if: HearthDownloadsRow.shown) // Hearth Watch (order DBD): line 41
     }
 }
 
@@ -65,6 +67,7 @@ enum UserViewLibraryElement: Displayable, Hashable, Identifiable, LibraryElement
 
     case favorites
     case userView(ItemEntry)
+    case hearthDownloads // Hearth Watch (order DBD)
 
     static var supportedLibraryStyleOptions: LibraryStyleOptions {
         BaseItemKind.libraryStyleOptions(for: [.userView])
@@ -76,6 +79,8 @@ enum UserViewLibraryElement: Displayable, Hashable, Identifiable, LibraryElement
             L10n.favorites
         case let .userView(item):
             item.displayTitle
+        case .hearthDownloads:
+            HearthOfflineWords.listTitle
         }
     }
 
@@ -85,6 +90,8 @@ enum UserViewLibraryElement: Displayable, Hashable, Identifiable, LibraryElement
             "favorites"
         case let .userView(item):
             item.itemID
+        case .hearthDownloads:
+            "hearth-downloads"
         }
     }
 
@@ -92,6 +99,8 @@ enum UserViewLibraryElement: Displayable, Hashable, Identifiable, LibraryElement
         switch self {
         case .favorites:
             "heart.fill"
+        case .hearthDownloads:
+            "arrow.down.circle"
         case let .userView(item):
             if item.snapshot.collectionType == .livetv {
                 "tv"
@@ -106,6 +115,9 @@ enum UserViewLibraryElement: Displayable, Hashable, Identifiable, LibraryElement
         in namespace: Namespace.ID
     ) {
         switch self {
+        case .hearthDownloads:
+            router.route(to: HearthDownloadsRow.route, in: namespace)
+
         case .favorites:
             router.route(
                 to: .contentGroup(
@@ -131,7 +143,8 @@ enum UserViewLibraryElement: Displayable, Hashable, Identifiable, LibraryElement
 
         case let .userView(item):
             if item.snapshot.collectionType == .livetv {
-                router.route(to: .liveTV, in: namespace)
+                // Hearth Watch (order CPV): the channels, never the landing with its guide, recordings and schedule
+                router.route(to: .library(library: HearthLiveChannels()), in: namespace)
             } else {
                 router.route(
                     to: .library(library: ItemLibrary(parent: item.snapshot, filters: .default)),
@@ -179,7 +192,7 @@ private struct UserViewLibraryGridElement: View {
 
     private var isTitleLabelVisible: Bool {
         switch element {
-        case .favorites:
+        case .favorites, .hearthDownloads:
             true
         case .userView:
             useRandomImage
@@ -325,6 +338,8 @@ private extension UserViewLibraryElement {
 
     func libraryImageSources(useRandomImage: Bool) async -> [ImageSource] {
         switch self {
+        case .hearthDownloads:
+            return []
         case .favorites:
             return await (try? randomItemImageSources()) ?? []
         case let .userView(item):
@@ -347,6 +362,8 @@ private extension UserViewLibraryElement {
         var includeItemTypes: [BaseItemKind] = BaseItemKind.supportedCases
 
         switch self {
+        case .hearthDownloads:
+            return []
         case .favorites:
             filters = [.isFavorite]
         case let .userView(item):

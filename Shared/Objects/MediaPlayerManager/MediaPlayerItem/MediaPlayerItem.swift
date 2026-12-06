@@ -178,6 +178,7 @@ final class MediaPlayerItem {
             let segments = MediaSegmentObserver()
             self.segments = segments
             segmentObservation = segments.observe(mediaSession)
+            HearthFilterObserver.start(self, mediaSession) // Hearth Watch (order CJJ): a word of the list goes quiet
         }
 
         if baseItem.mediaType != .audio, subtitleStreams.isNotEmpty {

@@ -770,8 +770,8 @@ internal enum L10n {
   internal static let forceRemoteTranscoding = L10n.tr("Localizable", "forceRemoteTranscoding", fallback: "Force remote media transcoding")
   /// Force subtitle burn-in
   internal static let forceSubtitleBurnIn = L10n.tr("Localizable", "forceSubtitleBurnIn", fallback: "Force subtitle burn-in")
-  /// Forces subtitles to be burned into the video by the server instead of being rendered by the player. This requires transcoding whenever subtitles are enabled.
-  internal static let forceSubtitleBurnInMessage = L10n.tr("Localizable", "forceSubtitleBurnInMessage", fallback: "Forces subtitles to be burned into the video by the server instead of being rendered by the player. This requires transcoding whenever subtitles are enabled.")
+  /// Draws subtitles into the picture before it reaches the phone, instead of the player drawing them. A film then takes longer to start whenever subtitles are on.
+  internal static let forceSubtitleBurnInMessage = L10n.tr("Localizable", "forceSubtitleBurnInMessage", fallback: "Draws subtitles into the picture before it reaches the phone, instead of the player drawing them. A film then takes longer to start whenever subtitles are on.")
   /// Format
   internal static let format = L10n.tr("Localizable", "format", fallback: "Format")
   /// 3D format

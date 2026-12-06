@@ -25,13 +25,28 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>swiftfin</string>
-				<string>jellyfin</string>
+				<string>hearthwatch</string>
 			</array>
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>HWAdultNames</key>
+	<string>$(HW_ADULT_NAMES)</string>
+	<key>HWAdults</key>
+	<string>$(HW_ADULTS)</string>
+	<key>HWBundleID</key>
+	<string>$(HW_BUNDLE_ID)</string>
+	<key>HWHouseholdGroup</key>
+	<string>$(HW_HOUSEHOLD_GROUP)</string>
+	<key>HWHouseholdService</key>
+	<string>$(HW_HOUSEHOLD_SERVICE)</string>
+	<key>HWLanURL</key>
+	<string>$(HW_LAN_URL)</string>
+	<key>HWTeamID</key>
+	<string>$(HW_TEAM_ID)</string>
+	<key>HWTunnelURL</key>
+	<string>$(HW_TUNNEL_URL)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
@@ -49,11 +64,11 @@
 		<string>_CC1AD845._googlecast._tcp</string>
 	</array>
 	<key>NSFaceIDUsageDescription</key>
-	<string>${PRODUCT_NAME} uses Face ID to lock and access local users.</string>
+	<string>Hearth Watch uses Face ID to lock and open the app.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>${PRODUCT_NAME} uses the local network to connect to your Jellyfin server on your Wi-Fi network.</string>
+	<string>Hearth Watch uses your home network to play films from the house.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>${PRODUCT_NAME} uses your location to identify the current Wi-Fi network.</string>
+	<string>Hearth Watch uses your location to tell whether you are at home.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -64,13 +79,18 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(HW_BUNDLE_ID).offline.end</string>
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UILaunchScreen</key>
 	<dict>
-		<key>UIImageName</key>
-		<string>jellyfin-blob-blue</string>
+		<key>UIColorName</key>
+		<string>HearthCanvas</string>
 		<key>UIImageRespectsSafeAreaInsets</key>
 		<true/>
 	</dict>

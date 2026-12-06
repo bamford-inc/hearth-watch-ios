@@ -35,6 +35,8 @@ struct PosterHStackLibrarySection<Library: PagingLibrary>: View
 
     @ObservedObject
     var viewModel: PagingLibraryViewModel<Library>
+    @ObservedObject
+    private var hearthFit = HearthStopFit.shared // Hearth Watch (order DQG): under a stop time, what ends in time
 
     @Router
     private var router
@@ -113,10 +115,10 @@ struct PosterHStackLibrarySection<Library: PagingLibrary>: View
     }
 
     var body: some View {
-        if viewModel.elements.isNotEmpty {
+        if hearthFit.keep(viewModel.elements.elements, place: group.displayTitle).isNotEmpty {
             ContentGroupSection {
                 PosterHStack(
-                    elements: viewModel.elements.elements,
+                    elements: hearthFit.keep(viewModel.elements.elements, place: group.displayTitle),
                     displayType: group.posterDisplayType,
                     size: group.posterSize
                 ) { element, namespace in

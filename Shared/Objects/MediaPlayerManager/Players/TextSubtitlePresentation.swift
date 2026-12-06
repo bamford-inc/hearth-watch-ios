@@ -30,7 +30,7 @@ final class TextSubtitlePresentation {
             for await snapshot in subtitles {
                 guard !Task.isCancelled else { return }
 
-                self?.snapshot = snapshot
+                self?.snapshot = HearthFilterCaption.blanked(snapshot) // Hearth Watch (order CJJ): its place is blank
                 onChange()
             }
         }

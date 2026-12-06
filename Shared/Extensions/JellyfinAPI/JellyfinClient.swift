@@ -25,11 +25,13 @@ extension JellyfinClient.Configuration {
             .unicodeScalars
             .filter { CharacterSet.urlQueryAllowed.contains($0) }
             .description
-        let deviceID = "\(UIDevice.platform)_\(UIDevice.vendorUUIDString)"
+        // Hearth Watch (order CGH): the household device id, so a household sign-out removes this device
+        let deviceID = HearthDevice.mediaDeviceID ?? "\(UIDevice.platform)_\(UIDevice.vendorUUIDString)"
         let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0.0.1"
 
         return .init(
-            url: url,
+            // Hearth Watch (order CGI): the Debug switch -hwUnreachable makes the media address answer nothing too
+            url: HearthDebug.mediaURL(url),
             accessToken: accessToken,
             client: client,
             deviceName: deviceName,

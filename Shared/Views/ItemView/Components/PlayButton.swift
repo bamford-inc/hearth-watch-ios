@@ -21,6 +21,16 @@ struct PlayButton: View {
     @PlayMedia
     private var playMedia
 
+    // Hearth Watch (order CGI): Play is greyed while the house is unreachable
+    @ObservedObject
+    private var hearthReach = HearthReach.shared
+    // Hearth Watch (order CJJ): Play is greyed while a boy's screen waits for a film to be cleaned
+    @ObservedObject
+    private var hearthFilter = HearthFilter.shared
+    // Hearth Watch (order DAZ): a film on the device plays with nothing connected
+    @ObservedObject
+    private var hearthOffline = HearthOffline.shared
+
     private var mediaSource: String? {
         guard provider.playbackIntent?.item.mediaSources?.count ?? 0 > 1 else { return nil }
 
@@ -28,7 +38,7 @@ struct PlayButton: View {
     }
 
     private func play(fromBeginning: Bool = false) {
-        guard var playbackIntent = provider.playbackIntent else {
+        guard var playbackIntent = provider.playbackIntent ?? hearthOffline.intent(provider.item.id) else {
             provider.logger.error("Play selected with no playback intent")
             return
         }
@@ -48,7 +58,8 @@ struct PlayButton: View {
                 Image(systemName: "play.fill")
 
                 VStack(spacing: 2) {
-                    Text(provider.playbackIntent?.item.playButtonLabel ?? L10n.play)
+                    // Hearth Watch (order CGJ): "Resume from 20:14" where the house holds a place in a film
+                    Text(HearthResume.label(provider.playbackIntent?.item) ?? provider.playbackIntent?.item.playButtonLabel ?? L10n.play)
 
                     if let mediaSource {
                         Marquee(mediaSource, speed: 40, delay: 3, fade: 5)
@@ -72,7 +83,7 @@ struct PlayButton: View {
         .buttonBorderShape(.capsule)
         .buttonStyle(BasicHoverButtonStyle())
         .accessibilityLabel(L10n.play)
-        .accessibilityValue(provider.playbackIntent?.item.playButtonLabel ?? L10n.play)
+        .accessibilityValue(HearthResume.label(provider.playbackIntent?.item) ?? provider.playbackIntent?.item.playButtonLabel ?? L10n.play)
         .contextMenu {
             if (provider.playbackIntent?.item.userData?.playbackPositionTicks ?? 0) > 0 {
                 Button(L10n.playFromBeginning, systemImage: "gobackward") {
@@ -80,6 +91,10 @@ struct PlayButton: View {
                 }
             }
         }
-        .disabled(provider.playbackIntent == nil)
+        .disabled(!HearthReachRule.playAllowed(
+            unreachable: hearthReach.unreachable && !hearthOffline.playable(provider.item.id),
+            hasIntent: provider.playbackIntent != nil || hearthOffline.playable(provider.item.id)
+        ) || !hearthFilter.playAllowed(provider.item.id))
+        .hearthGreyed((hearthReach.unreachable && !hearthOffline.playable(provider.item.id)) || !hearthFilter.playAllowed(provider.item.id))
     }
 }

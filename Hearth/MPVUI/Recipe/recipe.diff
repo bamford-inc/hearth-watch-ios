@@ -1,0 +1,199 @@
+diff --git a/Build/Inputs.lock.json b/Build/Inputs.lock.json
+index 8c3af36..39411de 100644
+--- a/Build/Inputs.lock.json
++++ b/Build/Inputs.lock.json
+@@ -512,36 +512,6 @@
+         "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.5/libass-all.zip",
+         "version": "0.17.5"
+       },
+-      {
+-        "consumers": [
+-          "ffmpeg",
+-          "mpv"
+-        ],
+-        "id": "libsmbclient",
+-        "kind": "prebuilt-sdk",
+-        "runtime": [
+-          {
+-            "framework": "Libsmbclient",
+-            "module": "Libsmbclient",
+-            "sha256": "3a53375fab11bc888cc553664ea5dd902208d04f0cc21ec746302bf356246b6f",
+-            "target": "Libsmbclient",
+-            "url": "https://github.com/mpvkit/libsmbclient-build/releases/download/4.15.13-2512/Libsmbclient.xcframework.zip"
+-          }
+-        ],
+-        "sha256": "6861f0b0e45abd3248a8160d1c0b4ede66eef5163f04598830883a951607cef9",
+-        "slices": [
+-          "ios",
+-          "isimulator",
+-          "maccatalyst",
+-          "macos",
+-          "tvos",
+-          "tvsimulator",
+-          "xros",
+-          "xrsimulator"
+-        ],
+-        "url": "https://github.com/mpvkit/libsmbclient-build/releases/download/4.15.13-2512/libsmbclient-all.zip",
+-        "version": "4.15.13-2512"
+-      },
+       {
+         "consumers": [
+           "mpv"
+@@ -836,7 +806,7 @@
+     "epochPolicy": "Pinned upstream recipe commit committer timestamp",
+     "features": {
+       "avfoundation": true,
+-      "gpl": true,
++      "gpl": false,
+       "libraryOnly": true,
+       "moltenVK": true,
+       "videoToolbox": true
+@@ -969,32 +939,32 @@
+       ],
+       "sdks": {
+         "appletvos": {
+-          "build": "24J360",
+-          "version": "27.0"
++          "build": "24K122",
++          "version": "27.2"
+         },
+         "appletvsimulator": {
+-          "build": "24J360",
+-          "version": "27.0"
++          "build": "24K122",
++          "version": "27.2"
+         },
+         "iphoneos": {
+-          "build": "24A94232",
+-          "version": "27.1"
++          "build": "24B8118",
++          "version": "27.2"
+         },
+         "iphonesimulator": {
+-          "build": "24A94232",
+-          "version": "27.1"
++          "build": "24B8118",
++          "version": "27.2"
+         },
+         "macosx": {
+-          "build": "26A425",
+-          "version": "27.0"
++          "build": "26B118",
++          "version": "27.2"
+         },
+         "xros": {
+-          "build": "24M361",
+-          "version": "27.0"
++          "build": "24N120",
++          "version": "27.2"
+         },
+         "xrsimulator": {
+-          "build": "24M361",
+-          "version": "27.0"
++          "build": "24N120",
++          "version": "27.2"
+         }
+       },
+       "tools": {
+@@ -1003,15 +973,15 @@
+         "make": "GNU Make 3.81",
+         "meson": "1.12.0",
+         "nasm": "NASM version 3.02",
+-        "ninja": "1.13.2",
++        "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+         "pkg-config": "3.0.6",
+         "zip": "This is Zip 3.0 (July 5th 2008), by Info-ZIP, with modifications by Apple Inc."
+       },
+       "xcode": {
+-        "build": "27A9275",
+-        "clang": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+-        "swift": "swift-driver version: 1.168.6 Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
+-        "version": "27.1"
++        "build": "27B52",
++        "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
++        "swift": "swift-driver version: 1.168.6 Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
++        "version": "27.2"
+       }
+     }
+   },
+diff --git a/Build/Sources/MPVBuildCore/Bootstrap.swift b/Build/Sources/MPVBuildCore/Bootstrap.swift
+index bc0b053..d74f529 100644
+--- a/Build/Sources/MPVBuildCore/Bootstrap.swift
++++ b/Build/Sources/MPVBuildCore/Bootstrap.swift
+@@ -67,7 +67,7 @@ enum Bootstrap {
+                 try Archive.extract(archive, to: directory, runner: runner)
+ 
+                 if asset.id == "ninja" {
+-                    let binary = directory.appendingPathComponent("ninja/data/bin/ninja")
++                    let binary = directory.appendingPathComponent("ninja-1.13.2.data/scripts/ninja")
+                     try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: binary.path)
+                     try remove(destination)
+                     try fm.createSymbolicLink(at: destination, withDestinationURL: binary)
+diff --git a/Build/Sources/MPVBuildCore/CLI.swift b/Build/Sources/MPVBuildCore/CLI.swift
+index 0e76c34..92d2793 100644
+--- a/Build/Sources/MPVBuildCore/CLI.swift
++++ b/Build/Sources/MPVBuildCore/CLI.swift
+@@ -134,7 +134,7 @@ public enum CLI {
+         defer { withExtendedLifetime(operation) {} }
+ 
+         let toolPath = try Bootstrap.bin(store, native.apple.toolchain).path + """
+-        :/opt/homebrew/bin:/usr/local/bin:/usr/b\
++        :/Volumes/AlfredData/build/GCD/shim:/opt/homebrew/bin:/usr/local/bin:/usr/b\
+         in:/bin:/usr/sbin:/sbin
+         """
+         let runner = try Runner(
+diff --git a/Build/Sources/MPVBuildCore/Model.swift b/Build/Sources/MPVBuildCore/Model.swift
+index 587795f..dc05205 100644
+--- a/Build/Sources/MPVBuildCore/Model.swift
++++ b/Build/Sources/MPVBuildCore/Model.swift
+@@ -285,7 +285,7 @@ struct NativeLock: Codable {
+         try require(apple.sourceDateEpoch >= 315_532_800, "Source epoch must be ZIP-representable and explicit")
+ 
+         try require(
+-            apple.features.gpl && apple.features.libraryOnly && apple.features.videoToolbox && apple.features.moltenVK && apple.features
++            !apple.features.gpl && apple.features.libraryOnly && apple.features.videoToolbox && apple.features.moltenVK && apple.features
+                 .avfoundation,
+             "Unsupported feature profile"
+         )
+diff --git a/Build/Sources/MPVBuildCore/Recipes/MPVRecipe.swift b/Build/Sources/MPVBuildCore/Recipes/MPVRecipe.swift
+index a369616..b45ef54 100644
+--- a/Build/Sources/MPVBuildCore/Recipes/MPVRecipe.swift
++++ b/Build/Sources/MPVBuildCore/Recipes/MPVRecipe.swift
+@@ -9,7 +9,7 @@ enum MPVRecipe {
+         var options = [
+             "-Dlibmpv=true",
+             "-Dcplayer=false",
+-            "-Dgpl=true",
++            "-Dgpl=false",
+             "-Dbuild-date=false",
+             "-Dauto_features=disabled",
+             "-Diconv=enabled",
+diff --git a/Build/Sources/MPVBuildCore/Recipes/NativeRecipe.swift b/Build/Sources/MPVBuildCore/Recipes/NativeRecipe.swift
+index 48ce4b9..6667553 100644
+--- a/Build/Sources/MPVBuildCore/Recipes/NativeRecipe.swift
++++ b/Build/Sources/MPVBuildCore/Recipes/NativeRecipe.swift
+@@ -216,7 +216,6 @@ enum FFmpegRecipe {
+             "--cxx=/usr/bin/clang++",
+             "--disable-debug",
+             "--enable-stripping",
+-            "--enable-gpl",
+             "--host-cc=/usr/bin/clang",
+             "--host-cflags=@mpvbuild-hostflags.rsp",
+             "--host-ldflags=@mpvbuild-hostflags.rsp",
+@@ -253,15 +252,13 @@ enum FFmpegRecipe {
+             "libplacebo",
+             "libdav1d",
+             "libdovi",
+-            "libuavs3d",
+-            "libsmbclient"
++            "libuavs3d"
+         ] {
+             try require(c.dependencies[id] != nil, "Missing explicit FFmpeg dependency \(id)")
+             args.append("--enable-" + id)
+         }
+ 
+         args += [
+-            "--enable-protocol=libsmbclient",
+             "--enable-decoder=libdav1d",
+             "--enable-decoder=libuavs3d",
+             "--enable-filter=ass",

@@ -40,9 +40,13 @@ extension ItemView {
 
             VStack(alignment: alignment, spacing: viewLayout.value(standard: 8, large: 24)) {
                 if provider.item.presentPlayButton {
-                    PlayButton(provider: provider)
-                        .coordinatedFocus(ItemView.Component.play, selection: $focusedButton)
-                        .frame(height: viewLayout.controlHeight)
+                    HearthStopPlayGate(item: provider.item) { // Hearth Watch (order DQG): line 51 where Play would be
+                        PlayButton(provider: provider)
+                            .coordinatedFocus(ItemView.Component.play, selection: $focusedButton)
+                            .frame(height: viewLayout.controlHeight)
+                        HearthFilterPageLine(itemID: provider.item.id) // Hearth Watch (order CJJ): the line under Play
+                        HearthOfflineControl(item: provider.item) // Hearth Watch (order DAZ): the one control under Play
+                    }
                 }
 
                 ItemActionButtons(

@@ -11,7 +11,8 @@ import JellyfinAPI
 struct ResumeItemsLibrary: BaseItemKindLibrary {
 
     let mediaTypes: [MediaType]
-    let parent: TitledLibraryParent = .init(displayTitle: L10n.continue, id: "continue-watching")
+    // Hearth Watch (order CGJ): the row's name in the script's words
+    let parent: TitledLibraryParent = .init(displayTitle: HearthPlayWords.continueWatching, id: "continue-watching")
 
     var libraryItemTypes: [BaseItemKind] {
         mediaTypes.flatMap(\.supportedLibraryItemTypes)

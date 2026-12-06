@@ -59,6 +59,7 @@ struct PosterButton<Item: Poster>: View {
         .overlay { overlay.posterStyle(displayType) }
         .contentShape(.contextMenuPreview, Rectangle())
         .matchedTransitionSource(id: "item", in: namespace)
+        .hearthSeriesEdges(item) // Hearth Watch (order CLC): a film series' tile, render series-tile-2
         .subtleShadow()
         .hoverEffect(.highlight)
     }
@@ -95,6 +96,7 @@ struct PosterButton<Item: Poster>: View {
         .foregroundStyle(.primary, .secondary)
         .buttonStyle(.borderless)
         .buttonBorderShape(.roundedRectangle)
+        .hearthSeriesTileID(item) // Hearth Watch (order CLC): the tile's mark for the walk
         #if os(tvOS)
         .focusedValue(\.focusedPoster, AnyPoster(item))
         .trackingSize($posterSize)

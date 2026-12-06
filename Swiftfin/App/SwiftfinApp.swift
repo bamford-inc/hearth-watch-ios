@@ -14,6 +14,7 @@ struct SwiftfinApp: App {
 
     init() {
         Self.configure()
+        HearthOfflineWake.register() // Hearth Watch (order DBB): background time at a downloaded film's end
 
         UIScrollView.appearance().keyboardDismissMode = .onDrag
 

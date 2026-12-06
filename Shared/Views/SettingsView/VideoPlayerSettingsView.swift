@@ -123,11 +123,7 @@ struct VideoPlayerSettingsView: View {
 
     private var playbackSettings: some View {
         Section(L10n.playback) {
-            PlatformPicker(L10n.player, selection: $mediaPlayerType)
-
-            ChevronButton(L10n.playbackQuality) {
-                router.route(to: .playbackQualitySettings)
-            }
+            // Hearth Watch (order CGI): no player-engine chooser and no bitrate chooser (order CGJ owns both)
 
             #if os(iOS)
             Toggle(L10n.automaticPictureInPicture, isOn: $automaticPictureInPicture)

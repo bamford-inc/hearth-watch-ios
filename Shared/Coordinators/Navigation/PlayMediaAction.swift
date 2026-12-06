@@ -19,7 +19,7 @@ struct PlayMediaAction {
     let present: @MainActor (NavigationRoute) -> Void
 
     func callAsFunction(intent: PlaybackIntent) {
-        guard let userSession = Container.shared.currentUserSession() else { return }
+        guard let userSession = Container.shared.currentUserSession(), HearthStopEnd.mayStart(intent) else { return }
 
         let session = Container.shared.mediaPlayerManager().play(
             intent: intent,

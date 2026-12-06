@@ -118,7 +118,19 @@ struct ItemLibrary: MediaLibrary, SearchablePagingLibrary, WithRandomElementLibr
         let request = Paths.getItems(parameters: parameters)
         let response = try await pageState.userSession.client.send(request)
 
-        return try pageState.items(from: response)
+        // Hearth Watch (order CLB): a film series once in the Movies list and first in search (Hearth/App/HearthSeries.swift)
+        return try await HearthSeriesList.arrange(
+            // Hearth Watch (order CLC): Recently Added draws a film series once (Hearth/App/HearthSeriesShelf.swift)
+            HearthSeriesShelf.recentlyAdded(
+                pageState.items(from: response),
+                parent: parent,
+                filters: environment.filters,
+                pageState: pageState
+            ),
+            parent: parent,
+            filters: environment.filters,
+            pageState: pageState
+        )
     }
 
     func retrieveRandomElement(

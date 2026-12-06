@@ -37,6 +37,7 @@ struct LatestInLibrary: BaseItemKindLibrary {
         let request = Paths.getLatestMedia(parameters: parameters)
         let response = try await pageState.userSession.client.send(request)
 
-        return try pageState.items(from: response)
+        // Hearth Watch (order CLC): Latest Movies draws a film series once (Hearth/App/HearthSeriesShelf.swift)
+        return try await HearthSeriesShelf.latest(pageState.items(from: response), libraryID: parent.id, pageState: pageState)
     }
 }

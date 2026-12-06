@@ -104,6 +104,8 @@ Shared/Generated/Strings.swift
 Tools/Screenshots/Output/**/Frame/
 Tools/Screenshots/Raw/
 XcodeConfig/DevelopmentTeam.xcconfig
+# Hearth Watch (order GKB): the house's own values, never tracked
+XcodeConfig/House.xcconfig
 
 # Other
 .idea

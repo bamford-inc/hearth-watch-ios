@@ -25,6 +25,7 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
     #if os(iOS)
     case gestureLock
     case playbackDestination
+    case hearthFilters // Hearth Watch (order CJP): Filters, in the menu on an adult's phone (Hearth/App/Filter)
     #endif
     case subtitleOffset
 
@@ -59,6 +60,8 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
             L10n.gestureLock
         case .playbackDestination:
             L10n.cast
+        case .hearthFilters:
+            HearthFiltersWords.filters
         #endif
         case .subtitleOffset:
             L10n.subtitleOffset
@@ -113,6 +116,7 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
         case .audioOffset: "waveform.path"
         case .autoPlay: usesLiquidGlassSymbols ? "play.fill" : "play.circle.fill"
         case .playbackDestination: "airplayvideo"
+        case .hearthFilters: "slider.horizontal.3"
         case .gestureLock: usesLiquidGlassSymbols ? "lock.fill" : "lock.circle.fill"
         case .pictureInPicture: "pip.enter"
         case .playbackSpeed: "speedometer"

@@ -278,6 +278,7 @@ extension MPVMediaPlayer: VideoMediaPlayer {
                     return
                 }
 
+                HearthMeter.sample(rate: value.buffer.inputRate) // Hearth Watch (order CGJ): the bytes the player counted
                 updateTiming(
                     position: value.position,
                     duration: value.duration,

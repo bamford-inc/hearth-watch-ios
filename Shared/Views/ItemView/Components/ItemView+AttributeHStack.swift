@@ -79,9 +79,12 @@ extension ItemView {
 
         @ViewBuilder
         private func OfficialRating() -> some View {
-            if let officialRating = item.officialRating {
+            if let officialRating = HearthFixture.rating(item.officialRating) {
                 EmptyLabel(officialRating)
                     .labelStyle(.attributeBadgeOutline)
+            } else if item.type == .movie {
+                // Hearth Watch (order CGI): the script's words where the rating would be
+                HearthNoRating()
             }
         }
 

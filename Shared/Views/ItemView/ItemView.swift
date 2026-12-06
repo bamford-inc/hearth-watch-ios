@@ -43,6 +43,14 @@ struct ItemView: View {
     @StateObject
     private var deleteViewModel: ItemEditorViewModel
 
+    // Hearth Watch (order EDV): the house's mode, so a page left open follows it
+    @ObservedObject
+    private var hearthSwitch = HearthSwitch.shared
+
+    private var hearthCloses: Bool {
+        HearthLiveRule.pageCloses(family: hearthSwitch.reading?.family ?? false, isLive: HearthLive.isLive(provider.item))
+    }
+
     init(provider: ItemContentGroupProvider) {
         self._provider = StateObject(wrappedValue: provider)
         self._viewModel = StateObject(wrappedValue: ContentGroupViewModel(provider: provider))
@@ -84,6 +92,11 @@ struct ItemView: View {
     }
 
     private var contentGroups: [any ContentGroup] {
+        // Hearth Watch (order CLB): a series' page carries its own head (render series-page-head-3)
+        if HearthSeriesPage.isSeries(provider.item) {
+            return viewModel.groups
+        }
+
         let header: any ContentGroup = switch (isEnhanced, isEnhanced ? usesCompactEnhancedHeader : isCompact) {
         case (true, true):
             CompactEnhancedHeaderContentGroup(provider: provider)
@@ -126,9 +139,24 @@ struct ItemView: View {
             ZStack {
                 switch viewModel.state {
                 case .content:
-                    content
+                    // Hearth Watch (order EDV): a live channel's page left open closes to line 29's sentence
+                    if hearthCloses {
+                        HearthHiddenPage(itemID: provider.item.id, live: true) { content }
+                    } else {
+                        content
+                    }
+
                 case .error:
-                    viewModel.error.map(ErrorView.init)
+                    // Hearth Watch (order CGI): a kept film's page while the house is unreachable (Play greyed)
+                    if HearthKept.showsKeptPage(provider.item) {
+                        content
+                    } else {
+                        // Hearth Watch (order CGK): in Family mode a page that did not load names nothing
+                        HearthHiddenPage(itemID: provider.item.id) { // order CPV: a channel's own line
+                            viewModel.error.map(ErrorView.init)
+                        }
+                    }
+
                 case .initial, .refreshing:
                     ProgressView()
                 }
@@ -150,12 +178,23 @@ struct ItemView: View {
         .animation(.linear(duration: 0.2), value: viewModel.state)
         .animation(.linear(duration: 0.2), value: viewModel.background.states)
         .toolbarTitleDisplayMode(.inline)
-        .navigationTitle(provider.item.displayTitle)
+        // Hearth Watch (order CKB): the hidden page's bar names nothing
+        .navigationTitle(HearthHiddenBar.title(
+            HearthSeriesPage.barTitle(provider.item), // order CLB: a series' bar holds the back control only
+            pageFailed: viewModel.state == .error || hearthCloses,
+            kept: HearthKept.showsKeptPage(provider.item)
+        ))
         .refreshable {
             await viewModel.background.refresh()
         }
         .onFirstAppear {
             viewModel.refresh()
+        }
+        // Hearth Watch (order EDV, step 221): Family came while the page is open: ask the house again
+        .onChange(of: hearthSwitch.generation) {
+            if HearthLiveRule.askPageAgain(family: hearthSwitch.reading?.family ?? false) {
+                viewModel.refresh()
+            }
         }
         .environmentObject(focusCoordinator)
         .confirmationDialog(
@@ -191,7 +230,7 @@ struct ItemView: View {
         }
         .navigationBarMenuButton(
             isLoading: viewModel.background.is(.refreshing),
-            isHidden: overflow.isEmpty && menu.isEmpty
+            isHidden: (overflow.isEmpty && menu.isEmpty) || hearthCloses
         ) {
             ItemActionButtons.MenuContent(
                 provider: provider,

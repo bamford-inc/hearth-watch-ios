@@ -64,7 +64,8 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                         .pickerStyle(.menu)
                     }
 
-                    if hasBitrateSection {
+                    // Hearth Watch (order CGJ): no bitrate or resolution chooser in the player; the house sets the cap
+                    if hasBitrateSection, HearthPlayerChoosers.shown {
                         Picker(
                             selection: Binding(
                                 get: { playbackItem.configuration.requestedBitrate },
@@ -86,7 +87,7 @@ extension VideoPlayer.PlaybackControls.Toolbar.ActionButtons {
                         .pickerStyle(.menu)
                     }
 
-                    if playbackItem.baseItem.mediaType == .video {
+                    if playbackItem.baseItem.mediaType == .video, HearthPlayerChoosers.shown {
                         Picker(
                             selection: Binding(
                                 get: { playbackItem.configuration.maxResolution },

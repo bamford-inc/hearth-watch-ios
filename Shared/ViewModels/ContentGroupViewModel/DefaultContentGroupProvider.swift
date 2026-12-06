@@ -103,12 +103,7 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
             )
         }
 
-        PosterGroup(
-            id: "programs-recommended",
-            library: RecommendedProgramsLibrary(),
-            posterDisplayType: .landscape,
-            posterSize: .small
-        )
+        // Hearth Watch (order CGI): no live TV row (On Now)
 
         userViews
             .map(LatestInLibrary.init)
