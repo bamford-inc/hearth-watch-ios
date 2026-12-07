@@ -344,7 +344,8 @@ final class HearthOwnTests: XCTestCase {
         )
     }
 
-    /// 308 and 309: Filters from My profile; Language to Off with nothing asked.
+    /// 308 and 309: Filters from My profile, six rows at Some (the Family set at Up to PG-13, A0561);
+    /// Language to Off with nothing asked.
     func testAD308Filters() {
         let a = launch()
         guard openOwn(a) else { return step("308", false, "no My profile") }
@@ -362,7 +363,7 @@ final class HearthOwnTests: XCTestCase {
         shot("step-308")
         step(
             "308",
-            up && top == Self.top308 && clean == "Clean to" && pos.allSatisfy { $0 == "Most" } && !forRow && !words,
+            up && top == Self.top308 && clean == "Clean to" && pos.allSatisfy { $0 == "Some" } && !forRow && !words,
             "the page up \(up); top '\(top)'; '\(clean)'; rows \(pos); For \(forRow); Words \(words); note '\(note)'"
         )
         guard up else { return step("309", false, "no Filters rows (note '\(note)')") }
@@ -383,7 +384,7 @@ final class HearthOwnTests: XCTestCase {
         shot("step-309")
         step(
             "309",
-            off && !pad && rest.allSatisfy { $0 == "Most" },
+            off && !pad && rest.allSatisfy { $0 == "Some" },
             "Language reads '\(label(a, "hw.filters.pos.language"))'; PIN pad \(pad); the other five \(rest)"
         )
     }
