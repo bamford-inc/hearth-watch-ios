@@ -40,6 +40,9 @@ final class HearthHouse: ObservableObject {
     private(set) var awayGB: Double = 0
     @Published
     private(set) var titles: [String] = []
+    /// Order GAQ: the house marks this phone for People (HearthPeopleRule.shows); no other phone asks the route.
+    @Published
+    private(set) var people = false
 
     private init() {}
 
@@ -72,6 +75,7 @@ final class HearthHouse: ObservableObject {
         level = o["level"] as? String
         unrated = Self.fixture ? Self.fixtureTitles.count : ((o["unrated"] as? NSNumber)?.intValue ?? 0)
         awayGB = (o["away_month_gb"] as? NSNumber)?.doubleValue ?? 0
+        people = HearthPeopleRule.shows(o) // order GAQ
         loaded = true
         #if DEBUG
         let ms = Int(Date().timeIntervalSince(started) * 1000)
@@ -118,10 +122,12 @@ final class HearthHouse: ObservableObject {
         admin = false
         pinSet = false
         titles = []
+        people = false // order GAQ
+        HearthPeople.shared.forget()
     }
 
     /// The house's address of the moment, then the tunnel when that one says nothing (the gate's way).
-    private static func call(_ method: String, _ path: String, token: String, body: [String: String]?) async -> (Int, Data?) {
+    static func call(_ method: String, _ path: String, token: String, body: [String: String]?) async -> (Int, Data?) { // GAQ: People's too
         var out = await once(method, path, base: HearthLink.base, token: token, body: body)
         if out.0 == 0, HearthLink.base != HearthLink.tunnel {
             out = await once(method, path, base: HearthLink.tunnel, token: token, body: body)
@@ -137,6 +143,10 @@ final class HearthHouse: ObservableObject {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         }
+        #if DEBUG
+        // order GAQ: the walk reads which phone asked which route of the house (method and path only, Debug only)
+        NSLog("%@", "HWNET \(method) /\(path)")
+        #endif
         guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return (0, nil) }
 
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, data)
@@ -203,6 +213,9 @@ struct HearthHousePage: View {
 
                 if house.loaded {
                     card
+                    if house.people {
+                        HearthPeopleGroup() // order GAQ: People, under the house's own rows
+                    }
                 }
             }
             .padding(.horizontal, 20)
@@ -211,8 +224,10 @@ struct HearthHousePage: View {
         .background(HearthPalette.canvas.ignoresSafeArea())
         .toolbarTitleDisplayMode(.inline)
         .screenTiming("house")
+        .overlay(alignment: .bottom) { HearthPeopleFlash() } // order GAQ
         .task {
             await house.load(why: "open")
+            await HearthPeople.shared.load(why: "open") // order GAQ: asks nothing unless the house marks this phone
         }
         .sheet(isPresented: $pinOpen) {
             HearthHousePIN(pinSet: house.pinSet)

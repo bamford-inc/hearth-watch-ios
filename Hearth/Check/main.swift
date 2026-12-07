@@ -4158,5 +4158,218 @@ check(
             .first ?? "drop()").contains("drop()")
 )
 
+// Order GAQ [via Ultra]: People on the owner's House page, section 4 lines 66 and 67 and section 5h groups AC (steps 294 to
+// 302) and AE (steps 313 to 319).
+let gaqL66 = gapLine(66), gaqL67 = gapLine(67)
+func gaqHas(_ text: String, _ words: [String]) -> Bool {
+    words.allSatisfy { text.contains("\"" + $0 + "\"") }
+}
+
+check(
+    "people: lines 66 and 67 and steps 294 to 300 and 313 to 318 read from the script (GAQ)",
+    !gaqL66.isEmpty && !gaqL67.isEmpty && !gaoStep(294).isEmpty && !gaoStep(300).isEmpty && !gaoStep(313).isEmpty
+        && !gaoStep(318).isEmpty
+)
+check(
+    "people: line 66 holds the group's and the let-in sheet's words (GAQ)",
+    gaqHas(gaqL66, [
+        HearthPeopleWords.head, HearthPeopleWords.nobody, HearthPeopleWords.asking, HearthPeopleWords.askFirst,
+        HearthPeopleWords.startLevel, HearthPeopleWords.letIn, HearthPeopleWords.cancel, HearthPeopleWords.addsPhone,
+        HearthPeopleWords.ceiling, HearthPeopleWords.cantLetIn, HearthPeopleWords.letInTitle("<name>"),
+        HearthPeopleWords.samePerson("<name>"), HearthPeopleWords.isLetIn("<name>"), HearthPeopleWords.takenOut,
+        HearthPeopleWords.personLine(level: "Up to PG-13", devices: 1, gb: 12.4), HearthPeopleWords.month(0),
+        HearthPeopleWords.foot(31.0), HearthPeopleWords.devices(2), "iPhone, asked 7:42 PM", "asked yesterday",
+        "asked 3 days ago"
+    ])
+)
+check(
+    "people: line 67 holds a person's sheet's words (GAQ)",
+    gaqHas(gaqL67, [
+        HearthPeopleWords.level, HearthPeopleWords.lowerNever, HearthPeopleWords.takeOut,
+        HearthPeopleWords.takeOutTitle("<name>"), HearthPeopleWords.takeOutBody, HearthPeopleWords.cancel,
+        HearthPeopleWords.takenOut, HearthPeopleWords.openAgain, HearthPeopleWords.isOpenAgain("<name>"),
+        HearthPeopleWords.cantChange
+    ])
+)
+check(
+    "people: step 294's words, and steps 296, 297, 298, 300 and 313 to 318 hold theirs (GAQ)",
+    quotes(gaoStep(294)) == [HearthPeopleWords.head, HearthPeopleWords.nobody, HearthPeopleWords.asking, HearthPeopleWords.letInHead]
+        && gaqHas(gaoStep(296), [
+            HearthPeopleWords.letInTitle("<name>"),
+            HearthPeopleWords.askFirst,
+            HearthPeopleWords.level,
+            HearthPeopleWords.letIn,
+            HearthPeopleWords.cancel
+        ])
+        && gaoStep(296).contains("Little kids, Up to PG, Up to PG-13, Up to R and Unfiltered")
+        && gaqHas(gaoStep(297), [HearthPeopleWords.isLetIn("<name>"), HearthPeopleWords.personLine(level: "Up to PG", devices: 1, gb: 0)])
+        && gaqHas(gaoStep(298), [HearthPeopleWords.samePerson("<name>"), HearthPeopleWords.addsPhone, HearthPeopleWords.devices(2)])
+        && gaqHas(gaoStep(300), [HearthPeopleWords.ceiling])
+        && gaqHas(gaoStep(313), [HearthPeopleWords.level, HearthPeopleWords.lowerNever, HearthPeopleWords.takeOut])
+        && gaqHas(gaoStep(314), [HearthPeopleWords.takeOutTitle("<name>"), HearthPeopleWords.takeOutBody, HearthPeopleWords.cancel])
+        && gaqHas(gaoStep(315), [HearthPeopleWords.takenOut, HearthPeopleWords.openAgain])
+        && gaqHas(gaoStep(318), [HearthPeopleWords.openAgain, HearthPeopleWords.isOpenAgain("<name>")]),
+    quotes(gaoStep(294)).joined(separator: " | ")
+)
+check(
+    "people: the five levels in step 19's order, the sheet opening on Up to PG-13 (GAQ)",
+    HearthPeopleWords.levels == ["Little kids", "Up to PG", "Up to PG-13", "Up to R", "Unfiltered"]
+        && HearthPeopleWords.startLevel == "Up to PG-13" && gaqL66.contains("the tick on \"Up to PG-13\"")
+)
+check(
+    "people: no sentence carries Jellyfin, Swiftfin, server, token, transcode, policy or PIN (GAQ)",
+    [
+        HearthPeopleWords.nobody, HearthPeopleWords.askFirst, HearthPeopleWords.addsPhone, HearthPeopleWords.ceiling,
+        HearthPeopleWords.cantLetIn, HearthPeopleWords.lowerNever, HearthPeopleWords.takeOutBody, HearthPeopleWords.cantChange,
+        HearthPeopleWords.isLetIn("x"), HearthPeopleWords.foot(1)
+    ]
+        .allSatisfy { w in !["Jellyfin", "Swiftfin", "server", "token", "transcode", "policy", "PIN"].contains { w.contains($0) } }
+)
+
+func gaqRow(
+    _ id: String,
+    _ name: String,
+    _ state: HearthPeopleRow.State,
+    level: String? = nil,
+    devices: Int = 1,
+    gb: Double = 0
+) -> HearthPeopleRow {
+    HearthPeopleRow(
+        id: id,
+        name: name,
+        state: state,
+        level: level,
+        devices: devices,
+        words: state == .waiting ? ["a", "b"] : [],
+        monthGB: gb,
+        asked: nil,
+        deviceName: ""
+    )
+}
+
+let gaqAsk = gaqRow("a1", "walkout", .waiting)
+let gaqIn = gaqRow("person-out-1", "Walkout", .letIn, level: "Up to PG", devices: 2, gb: 1.84)
+let gaqShut = gaqRow("person-out-2", "Other", .shut, level: "Up to R")
+check(
+    "people: nobody asking and nobody let in is one line and no head (GAQ)",
+    HearthPeopleRule.parts(HearthPeopleList(rows: [], totalGB: 0)) == [.nobody]
+)
+check(
+    "people: asks alone draw no Let in head and no foot; people alone no Asking head; the foot once a person is let in (GAQ)",
+    HearthPeopleRule.parts(HearthPeopleList(rows: [gaqAsk], totalGB: 0)) == [.askingHead, .ask("a1")]
+        && HearthPeopleRule.parts(HearthPeopleList(rows: [gaqIn], totalGB: 0)) == [.letInHead, .person("person-out-1"), .foot]
+        && HearthPeopleRule.parts(HearthPeopleList(rows: [gaqIn, gaqAsk, gaqShut], totalGB: 0))
+        == [.askingHead, .ask("a1"), .letInHead, .person("person-out-1"), .person("person-out-2"), .foot]
+)
+check(
+    "people: a person's line is the owner's level, the devices and the month to one decimal; taken out reads Taken out (GAQ)",
+    HearthPeopleRule.personLine(gaqIn) == "Up to PG, 2 devices, 1.8 GB this month"
+        && HearthPeopleRule.personLine(gaqRow(
+            "p",
+            "P",
+            .letIn,
+            level: "Up to PG-13",
+            gb: 12.4
+        )) == "Up to PG-13, 1 device, 12.4 GB this month"
+        && HearthPeopleRule.personLine(gaqRow("p", "P", .letIn, level: "Up to PG")) == "Up to PG, 1 device, 0.0 GB this month"
+        && HearthPeopleRule.personLine(gaqShut) == "Taken out"
+        && HearthPeopleWords.foot(31) == "People outside the house this month: 31.0 GB",
+    HearthPeopleRule.personLine(gaqIn)
+)
+var gaqCal = Calendar(identifier: .gregorian)
+gaqCal.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+let gaqNow = gaqCal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 21, minute: 5))!
+func gaqAt(_ d: Int, _ h: Int, _ m: Int) -> Date {
+    gaqCal.date(from: DateComponents(year: 2026, month: 12, day: d, hour: h, minute: m))!
+}
+
+check(
+    "people: the ask's third line: the kind of device, then the time that day, yesterday, then days ago (GAQ)",
+    HearthPeopleWords.asked(deviceName: "iPhone", at: gaqAt(6, 19, 42), now: gaqNow, calendar: gaqCal) == "iPhone, asked 7:42 PM"
+        && HearthPeopleWords.asked(deviceName: "iPad", at: gaqAt(6, 9, 5), now: gaqNow, calendar: gaqCal) == "iPad, asked 9:05 AM"
+        && HearthPeopleWords.asked(deviceName: "iPhone", at: gaqAt(5, 23, 59), now: gaqNow, calendar: gaqCal) == "iPhone, asked yesterday"
+        && HearthPeopleWords.asked(deviceName: "", at: gaqAt(3, 8, 0), now: gaqNow, calendar: gaqCal) == "iPhone, asked 3 days ago",
+    HearthPeopleWords.asked(deviceName: "iPhone", at: gaqAt(6, 19, 42), now: gaqNow, calendar: gaqCal)
+)
+check(
+    "people: drawn and asked only on a phone the house marks: the admin mark's away figure, or the people mark (GAQ)",
+    !HearthPeopleRule.shows([:]) && !HearthPeopleRule.shows(["people": false, "pin_set": true])
+        && HearthPeopleRule.shows(["people": true]) && HearthPeopleRule.shows(["away_month_gb": 0.0])
+)
+let gaqJSON = """
+{"people": [{"id": "a1", "name": "walkout", "state": "waiting", "level": null, "devices": 1, "words": ["honey", "peach"],
+ "month_gb": 0.0, "asked": 1796612520, "device_name": "iPhone"},
+ {"id": "person-out-1", "name": "walkout", "state": "in", "level": "Up to PG", "devices": 2, "words": [], "month_gb": 1.8},
+ {"id": "person-out-2", "name": "Other", "state": "shut", "level": "Up to R", "devices": 1, "words": [], "month_gb": 0.4},
+ {"id": "x", "name": "x", "state": "lost", "level": null, "devices": 0, "words": [], "month_gb": 0}], "total_gb": 2.2}
+"""
+let gaqList = HearthPeopleRule.parse(Data(gaqJSON.utf8))
+check(
+    "people: GET /media/people read by its rows' state words; an unknown state is left out (GAQ)",
+    gaqList?.rows.map(\.id) == ["a1", "person-out-1", "person-out-2"] && gaqList?.asks.first?.words == ["honey", "peach"]
+        && gaqList?.asks.first?.asked == Date(timeIntervalSince1970: 1_796_612_520) && gaqList?.totalGB == 2.2
+        && gaqList?.row("person-out-2")?.state == .shut && gaqList?.row("person-out-1")?.asked == nil
+        && HearthPeopleRule.parse(Data("{}".utf8)) == nil && HearthPeopleRule.parse(nil) == nil
+)
+check(
+    "people: Same person as only where the ask's name is a person's let in; it sends no level (GAQ)",
+    gaqList.flatMap { l in l.asks.first.flatMap { HearthPeopleRule.match($0, in: l) } }?.id == "person-out-1"
+        && HearthPeopleRule.match(gaqRow("a2", "Nobody", .waiting), in: gaqList!) == nil
+        && HearthPeopleRule.letInBody(ask: "a1", level: "Up to PG", sameAs: "person-out-1") == ["ask": "a1", "same_as": "person-out-1"]
+        && HearthPeopleRule.letInBody(ask: "a1", level: "Up to PG", sameAs: nil) == ["ask": "a1", "level": "Up to PG"]
+)
+check(
+    "people: the let-in's answers: 200 done, 409 the eighth line, 404 read again, else can't let anyone in (GAQ)",
+    HearthPeopleRule.letInAnswer(status: 200) == .done && HearthPeopleRule.letInAnswer(status: 409) == .ceiling
+        && HearthPeopleRule.letInAnswer(status: 404) == .gone && HearthPeopleRule.letInAnswer(status: 503) == .unreachable
+        && HearthPeopleRule.letInAnswer(status: 0) == .unreachable
+        && HearthPeopleRule.letInLine(.ceiling) == HearthPeopleWords.ceiling
+        && HearthPeopleRule.letInLine(.unreachable) == HearthPeopleWords.cantLetIn && HearthPeopleRule.letInLine(.done) == nil
+)
+check(
+    "people: a change's answers: 200 done, 404 read again, else can't change this (GAQ)",
+    HearthPeopleRule.changeAnswer(status: 200) == .done && HearthPeopleRule.changeAnswer(status: 404) == .gone
+        && HearthPeopleRule.changeAnswer(status: 503) == .unreachable
+        && HearthPeopleRule.changeLine(.unreachable) == HearthPeopleWords.cantChange && HearthPeopleRule.changeLine(.done) == nil
+        && HearthPeopleRule.flash == 3
+)
+let gaqPeopleFile = sources["HearthPeople.swift"] ?? "", gaqHouseFile = sources["HearthHouse.swift"] ?? ""
+check(
+    "people: the route is asked only once the house marks the phone; the group is drawn only then (GAQ)",
+    body(of: "func load(why: String) async", in: gaqPeopleFile).contains("guard HearthHouse.shared.people,")
+        && gaqHouseFile.contains("people = HearthPeopleRule.shows(o)")
+        && gaqHouseFile.contains("if house.people {\n                        HearthPeopleGroup()")
+)
+check(
+    "people: no PIN, no raw print and no address in People (GAQ)",
+    !gaqPeopleFile.contains("PIN") && !gaqPeopleFile.contains("NSLog(") && !gaqPeopleFile.contains("print(")
+        && !gaqPeopleFile.contains("lanURL") && !gaqPeopleFile.contains("URL(string:")
+)
+check(
+    "outside: a playing film asks the house every 20 s; taken out or gone closes the player (GAQ, step 316)",
+    HearthOutsideRule.readsWhilePlaying(outside: true, playing: true, sinceLast: 20)
+        && !HearthOutsideRule.readsWhilePlaying(outside: true, playing: true, sinceLast: 19)
+        && !HearthOutsideRule.readsWhilePlaying(outside: false, playing: true, sinceLast: 60)
+        && !HearthOutsideRule.readsWhilePlaying(outside: true, playing: false, sinceLast: 60)
+        && HearthOutsideRule.closesPlayer(.shut) && HearthOutsideRule.closesPlayer(.gone(status: 401))
+        && !HearthOutsideRule.closesPlayer(.letIn) && !HearthOutsideRule.closesPlayer(.noAnswer)
+        && (sources["HearthOutsideWatch.swift"] ?? "").contains("session.stop()")
+        && (sources["HearthGate.swift"] ?? "").contains("HearthOutsideWatch.start()")
+)
+check(
+    "outside: opened again, line 64 stays until the house answers in full; no kept shelf between (GAQ, step 319)",
+    HearthOutsideRule.holdsShut(wasShut: true, unreachable: true, signedIn: true)
+        && HearthOutsideRule.holdsShut(wasShut: true, unreachable: false, signedIn: false)
+        && !HearthOutsideRule.holdsShut(wasShut: true, unreachable: false, signedIn: true)
+        && !HearthOutsideRule.holdsShut(wasShut: false, unreachable: true, signedIn: false)
+        && HearthOutsideRule.keptShelfFirst(lastOpen: true, wasShut: false)
+        && !HearthOutsideRule.keptShelfFirst(lastOpen: true, wasShut: true)
+        && !HearthOutsideRule.keptShelfFirst(lastOpen: false, wasShut: false)
+        && HearthOutsideRule.reopenEvery == 3 && HearthOutsideRule.readsAgainSoon(tries: 9)
+        && !HearthOutsideRule.readsAgainSoon(tries: 10)
+        && (sources["HearthGate.swift"] ?? "").contains("let wasShut = screen == .outsideShut")
+        && (sources["HearthGate.swift"] ?? "").contains("keptShelfFirst(lastOpen: lastOpen, wasShut: wasShut)")
+)
+
 print("\(passed + failed) checks, \(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

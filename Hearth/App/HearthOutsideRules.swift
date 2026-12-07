@@ -108,6 +108,40 @@ enum HearthOutsideRule {
         }
         return kept.count == 2 ? kept : []
     }
+
+    /// Order GAQ (step 316): while a film plays for a person outside the house, the house is asked whether the phone is
+    /// still open every 20 seconds (the shelf's own reads do not run while the player is up).
+    static func readsWhilePlaying(outside: Bool, playing: Bool, sinceLast: Double) -> Bool {
+        outside && playing && sinceLast >= every
+    }
+
+    /// Order GAQ (step 319): a phone the house opens again keeps line 64's screen until the house has answered in
+    /// full (the switch read and the media sign-in); no kept shelf in between, not even for a moment.
+    static func holdsShut(wasShut: Bool, unreachable: Bool, signedIn: Bool) -> Bool {
+        wasShut && (unreachable || !signedIn)
+    }
+
+    /// Order GAQ (step 319): the kept shelf is drawn ahead of the house's answer only on a phone that was not taken out.
+    static func keptShelfFirst(lastOpen: Bool, wasShut: Bool) -> Bool {
+        lastOpen && !wasShut
+    }
+
+    /// Order GAQ (step 319): while the house's answer after an open again is short, it is read again every 3 seconds,
+    /// ten times at most; then the 20 second reads of line 64 go on.
+    static let reopenEvery: Double = 3
+    static let reopenTries = 10
+
+    static func readsAgainSoon(tries: Int) -> Bool {
+        tries < reopenTries
+    }
+
+    /// Order GAQ (step 316): taken out, or gone, closes the player; the gate then draws line 64's screen.
+    static func closesPlayer(_ s: HearthAskState) -> Bool {
+        switch s {
+        case .shut, .gone: true
+        default: false
+        }
+    }
 }
 
 /// GET /media/seat (order GAK), asked before a person outside the house starts a film.

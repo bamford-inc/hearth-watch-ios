@@ -32,6 +32,8 @@ final class HearthGateModel: ObservableObject {
     }
 
     private var again = false
+    /// Order GAQ (step 319): the quick reads after an open again, counted (HearthOutsideRule.reopenTries at most).
+    private var reopenTries = 0
     /// Order GAO: the person tapped "I have a household code" on the name card; back clears it.
     private var wantsCode = false
     /// Order GAP: the house's two words for the kept ask (line 63), and step 292's mark on the name card.
@@ -103,6 +105,8 @@ final class HearthGateModel: ObservableObject {
             return
         }
 
+        // order GAQ (step 319): a phone taken out and opened again keeps line 64's screen until the house answers in full
+        let wasShut = screen == .outsideShut
         // order GAP: a let-in person's kept token: the house's word first, before any kept shelf is drawn (line 64)
         if m.source == .outside {
             let goOn = await outside(m.token, letIn: true)
@@ -114,7 +118,7 @@ final class HearthGateModel: ObservableObject {
         let lastOpen = reach.lastOpenDevice == m.device
             && UserDefaults.standard.string(forKey: HearthSeed.seededForKey) == m.device
             && manager.state == .signedIn
-        if lastOpen, screen != .open {
+        if HearthOutsideRule.keptShelfFirst(lastOpen: lastOpen, wasShut: wasShut), screen != .open {
             screen = .open
             HearthPerf.mark("open-on-kept")
             HearthLog.line("gate (\(why)): open on the kept answer, the house asked behind")
@@ -154,6 +158,10 @@ final class HearthGateModel: ObservableObject {
         } else {
             reach.answered(answer, open: next == .open, device: m.device)
         }
+        if HearthOutsideRule.holdsShut(wasShut: wasShut, unreachable: unreachable, signedIn: true) {
+            holdShut(why, "the house did not answer (\(status))")
+            return
+        }
         guard next == .open else {
             screen = next
             HearthLog.line("gate (\(why)): \(status == 200 ? "tab false" : "no answer (\(status))"): the calm screen")
@@ -178,6 +186,7 @@ final class HearthGateModel: ObservableObject {
             }
             await HearthHome.shared.check(why: why, opening: true)
             screen = .open
+            reopenTries = 0
             HearthLog.line("gate (\(why)): open")
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-hwProofWhoami") {
@@ -185,8 +194,24 @@ final class HearthGateModel: ObservableObject {
                 NSLog("%@", "HWPROOF users-me status=\(st) name=\(name ?? "-")")
             }
             #endif
+        } else if HearthOutsideRule.holdsShut(wasShut: wasShut, unreachable: false, signedIn: false) {
+            holdShut(why, "the media sign-in is not ready")
         } else if screen != .codeCard {
             screen = .notOpen
+        }
+    }
+
+    /// Order GAQ (step 319): line 64's screen stays while the house's answer after an open again is short, and the house
+    /// is read again in 3 seconds (ten times at most; then the 20 second reads of line 64 go on).
+    private func holdShut(_ why: String, _ what: String) {
+        screen = .outsideShut
+        HearthLog.line("gate (\(why)): opened again at the house, \(what): line 64 stays")
+        guard HearthOutsideRule.readsAgainSoon(tries: reopenTries) else { return }
+
+        reopenTries += 1
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(HearthOutsideRule.reopenEvery))
+            await self?.run(why: "opened again, read again")
         }
     }
 
@@ -288,6 +313,7 @@ final class HearthGateModel: ObservableObject {
                 HearthOutside.markLetIn(token)
             }
             screen = .outsideShut
+            reopenTries = 0
             HearthLog.line("gate (outside): taken out: the not-open screen")
             return false
 
@@ -426,6 +452,7 @@ struct HearthGate: View {
         .task {
             HearthPerf.mark("gate-task")
             HearthGateModel.startHealth()
+            HearthOutsideWatch.start() // order GAQ: a film playing for a person outside the house, taken out (step 316)
             await model.run(why: "launch")
         }
         .onChange(of: scenePhase) { _, phase in
