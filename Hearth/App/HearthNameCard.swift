@@ -49,6 +49,7 @@ enum HearthAsk {
         let (outcome, token) = HearthAskRule.outcome(status: status, data: data)
         if let token {
             HearthKeychain.setOwn(HearthAskKeys.tokenItem, token)
+            HearthOutside.keptName = name // order GAR: the head of their own page once let in
             HearthLog.line("ask: the house took it, kept in the app's own group")
         } else {
             HearthLog.line("ask: the house answered \(status)")

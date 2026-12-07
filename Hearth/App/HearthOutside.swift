@@ -48,12 +48,49 @@ enum HearthOutside {
         set { UserDefaults.standard.set(newValue, forKey: wordsKey) }
     }
 
+    /// Order GAR: the name the person typed, kept when the house took the ask; the head of their own page.
+    private static let nameKey = "hwAskName"
+
+    static var keptName: String? {
+        get { UserDefaults.standard.string(forKey: nameKey) }
+        set { UserDefaults.standard.set(newValue, forKey: nameKey) }
+    }
+
     /// The ask or the person is gone at the house: the token, its mark and the words go.
     static func drop() {
         HearthKeychain.setOwn(HearthAskKeys.tokenItem, nil)
         UserDefaults.standard.removeObject(forKey: letInKey)
         UserDefaults.standard.removeObject(forKey: wordsKey)
+        UserDefaults.standard.removeObject(forKey: nameKey) // order GAR
         HearthLog.line("outside: the kept ask is gone at the house: dropped")
+    }
+
+    /// Order GAR: the person's own delete answered: nothing of the profile stays on the phone (the kept token, its mark,
+    /// the name, the house's last answer), and the gate reads again, which clears the media sign-in and draws the name
+    /// card (line 62) with its field empty.
+    static func deleted() {
+        drop()
+        HearthSwitch.shared.forget()
+        HearthHouse.shared.forget()
+        HearthReach.shared.forget()
+        HearthLog.line("outside: deleted at the house by their own phone: nothing of the profile kept")
+        NotificationCenter.default.post(name: recheck, object: nil)
+    }
+
+    /// Order GAR: one POST to the house's public name with the kept token (the person's own delete).
+    static func post(_ path: String, token: String) async -> (Int, Data?) {
+        var req = URLRequest(
+            url: HearthLink.tunnel.appending(path: path),
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: 20
+        )
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = Data("{}".utf8)
+        guard let (data, resp) = try? await session.data(for: req) else { return (0, nil) }
+
+        return ((resp as? HTTPURLResponse)?.statusCode ?? 0, data)
     }
 
     /// The phone's sign-in is a let-in person outside the house.

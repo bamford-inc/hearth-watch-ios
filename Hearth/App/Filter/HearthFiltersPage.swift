@@ -284,6 +284,14 @@ struct HearthFiltersPage: View {
     @State
     private var busy = false
 
+    /// Order GAR: the kind the house's answer carries, a person outside the house.
+    @ObservedObject
+    private var sw = HearthSwitch.shared
+
+    private var outside: Bool {
+        sw.shown?.outside == true || HearthOutside.isOutside
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -349,17 +357,22 @@ struct HearthFiltersPage: View {
                 id: "hw.filters.cleanto"
             ) { sheet = .cleanTo }
             HearthPalette.hairline.frame(height: 1)
-            titled(
-                HearthFiltersWords.forRow,
-                line: nil,
-                value: store.otherName ?? HearthFiltersWords.me,
-                id: "hw.filters.for"
-            ) { sheet = .people }
-            HearthPalette.hairline.frame(height: 1)
+            // order GAR: a person outside the house (the house's answer says so) has no For and no Words (line 68)
+            if HearthOwnRule.filtersFor(outside: outside) {
+                titled(
+                    HearthFiltersWords.forRow,
+                    line: nil,
+                    value: store.otherName ?? HearthFiltersWords.me,
+                    id: "hw.filters.for"
+                ) { sheet = .people }
+                HearthPalette.hairline.frame(height: 1)
+            }
             HearthSixRows(rows: HearthFiltersRule.pageRows(a)) { r in
                 sheet = .row(r)
             }
-            HearthWordsRow(other: store.other != nil)
+            if HearthOwnRule.filtersWords(outside: outside) {
+                HearthWordsRow(other: store.other != nil)
+            }
             HearthPalette.hairline.frame(height: 1)
             titled(HearthFiltersWords.reset, line: a.lines["reset"], value: nil, id: "hw.filters.reset") {
                 reset()

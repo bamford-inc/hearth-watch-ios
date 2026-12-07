@@ -4371,5 +4371,90 @@ check(
         && (sources["HearthGate.swift"] ?? "").contains("keptShelfFirst(lastOpen: lastOpen, wasShut: wasShut)")
 )
 
+// MARK: - Order GAR: a let-in person's own page (section 4 line 68, section 5h group AD, steps 303 to 312) [via Ultra]
+
+let garScript = (try? String(contentsOfFile: scriptPath, encoding: .utf8)) ?? ""
+let garOwnFile = sources["HearthOwn.swift"] ?? "", garSwitchFile = sources["HearthSwitch.swift"] ?? ""
+let garOutsideFile = sources["HearthOutside.swift"] ?? ""
+let garSettingsFile = read("Shared/Views/SettingsView/SettingsView.swift")
+let garFiltersFile = read("Hearth/App/Filter/HearthFiltersPage.swift")
+check(
+    "own page: the script's words of line 68 and steps 303, 304 and 311, letter for letter (GAR)",
+    [
+        HearthOwnWords.myProfile,
+        HearthOwnWords.levelsLine,
+        HearthOwnWords.deleteTitle,
+        HearthOwnWords.deleteLine,
+        "\"\(HearthOwnWords.delete)\"",
+        "\"\(HearthOwnWords.deleteButton)\"",
+        "\"\(HearthOwnWords.cancel)\""
+    ]
+        .allSatisfy { garScript.contains($0) }
+        && garScript.contains("the rows \"Level\", \"Filters\", \"About\" and \"Delete my profile\"")
+)
+check(
+    "own page: chosen by the house's answer: outside is My profile, never House; an outside sign-in with no answer draws neither (GAR)",
+    HearthOwnRule.ownPage(outside: true) && !HearthOwnRule.ownPage(outside: false) && !HearthOwnRule.ownPage(outside: nil)
+        && !HearthOwnRule.housePage(outside: true, outsideSignIn: false)
+        && !HearthOwnRule.housePage(outside: nil, outsideSignIn: true)
+        && !HearthOwnRule.housePage(outside: false, outsideSignIn: true)
+        && HearthOwnRule.housePage(outside: false, outsideSignIn: false)
+        && HearthOwnRule.housePage(outside: nil, outsideSignIn: false)
+        && garSettingsFile.contains("if HearthOwnRule.ownPage(outside: hearthSwitch.shown?.outside) {\n                HearthOwnSection")
+        && garSettingsFile
+        .contains(
+            "} else if HearthOwnRule.housePage(outside: hearthSwitch.shown?.outside, outsideSignIn: HearthOutside.isOutside) {\n                HearthHouseSection()"
+        )
+        && garSwitchFile.contains("outside: o[\"outside\"] as? Bool ?? false")
+        && garSwitchFile.contains("words: o[\"words\"] as? [String] ?? []")
+)
+check(
+    "own page: the levels are the house's words in step 19's order, up to the owner's level, Unfiltered only where he set it (GAR)",
+    HearthOwnRule.levels(words: ["Little kids", "Up to PG", "Up to PG-13"]).map(\.word) == ["Little kids", "Up to PG", "Up to PG-13"]
+        && HearthOwnRule.levels(words: ["Up to PG", "Little kids"]).map(\.word) == ["Little kids", "Up to PG"]
+        && HearthOwnRule.levels(words: ["Little kids", "Up to PG", "Up to PG-13", "Up to R", "Unfiltered"]).last?.word == "Unfiltered"
+        && HearthOwnRule.levels(words: []).isEmpty && HearthOwnRule.levels(words: ["Up to PG", "Made up"]).count == 1
+        && HearthOwnRule.shown(outside: false, words: ["Little kids"]).count == HearthSwitchRule.ladder.count
+        && !garOwnFile.contains("HearthSwitchRule.ladder")
+)
+check(
+    "own page: no level of a person outside the house asks for a PIN, either way; the household's ask as before (GAR)",
+    HearthSwitchRule.ladder.allSatisfy { !HearthOwnRule.needsPIN($0, outside: true) }
+        && HearthSwitchRule.ladder.allSatisfy { HearthOwnRule.needsPIN($0, outside: false) == HearthSwitchRule.needsPIN($0) }
+        && body(of: "private func pick(_ level: HearthLevel)", in: garSwitchFile)
+        .contains("HearthOwnRule.needsPIN(level, outside: outside)")
+        && garSwitchFile.contains("HearthOwnRule.shown(outside: outside, words: sw.reading?.words ?? [])")
+        && garOwnFile.contains("sw.move(to: level, pin: nil)")
+)
+check(
+    "own page: the head is the typed name, kept when the house took the ask and dropped with it (GAR)",
+    HearthOwnRule.head("Robin") == "Robin" && HearthOwnRule.head("  ") == "My profile" && HearthOwnRule.head(nil) == "My profile"
+        && (sources["HearthNameCard.swift"] ?? "").contains("HearthOutside.keptName = name")
+        && body(of: "static func drop()", in: garOutsideFile).contains("removeObject(forKey: nameKey)")
+)
+check(
+    "own page: the delete: 200 and 404 done, anything else changes nothing; done drops the kept token and reads again (GAR)",
+    HearthOwnRule.deleteAnswer(status: 200) == .done && HearthOwnRule.deleteAnswer(status: 404) == .done
+        && HearthOwnRule.deleteAnswer(status: 0) == .sentence(HearthOwnWords.deleteUnreachable)
+        && HearthOwnRule.deleteAnswer(status: 503) == .sentence(HearthOwnWords.deleteUnreachable)
+        && HearthOwnRule.deletePath == "media/people/me/delete"
+        && body(of: "static func deleted()", in: garOutsideFile).contains("drop()")
+        && body(of: "static func deleted()", in: garOutsideFile).contains("post(name: recheck")
+        && garOwnFile.contains(".alert(HearthOwnWords.deleteTitle")
+)
+check(
+    "own page: Filters of a person outside the house has no For and no Words (GAR)",
+    !HearthOwnRule.filtersFor(outside: true) && !HearthOwnRule.filtersWords(outside: true)
+        && HearthOwnRule.filtersFor(outside: false) && HearthOwnRule.filtersWords(outside: false)
+        && garFiltersFile.contains("if HearthOwnRule.filtersFor(outside: outside) {")
+        && garFiltersFile.contains("if HearthOwnRule.filtersWords(outside: outside) {")
+)
+check(
+    "own page: no PIN, no House, no Unfiltered, no raw print and no address in the page's file (GAR)",
+    !garOwnFile.contains("PIN") && !garOwnFile.contains("\"House") && !garOwnFile.contains("Unfiltered")
+        && !garOwnFile.contains("NSLog(") && !garOwnFile.contains("print(") && !garOwnFile.contains("URL(string:")
+        && !garOwnFile.contains("HearthHouse")
+)
+
 print("\(passed + failed) checks, \(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

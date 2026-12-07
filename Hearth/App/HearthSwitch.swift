@@ -49,6 +49,10 @@ final class HearthSwitch: ObservableObject {
         /// Order DRF: each screen that is not a person this device may move (the living room TV), with or without a stop
         /// time, as the house lists them first in `others`; the house's name, kept only as long as this reading.
         var screens: [HearthStopOther] = []
+        /// Order GAR: the kind the house's answer carries (`outside`: a let-in person outside the house), and the level
+        /// words that person may pick (the house's `words`, up to the level the owner set).
+        var outside = false
+        var words: [String] = []
 
         static func parse(_ data: Data?) -> Reading? {
             guard let data, let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any], o["mode"] != nil else {
@@ -67,7 +71,9 @@ final class HearthSwitch: ObservableObject {
                 stopEnds: (o["stop_ends"] as? NSNumber)?.intValue,
                 houseNow: (o["now"] as? NSNumber)?.intValue,
                 others: HearthStopOther.parse(o["others"]),
-                screens: HearthStopOther.screens(o["others"])
+                screens: HearthStopOther.screens(o["others"]),
+                outside: o["outside"] as? Bool ?? false, // order GAR
+                words: o["words"] as? [String] ?? []
             )
         }
 
@@ -407,7 +413,11 @@ struct HearthPicker: View {
         ScrollView {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
-                    ForEach(Array(HearthSwitchRule.ladder.enumerated()), id: \.element) { i, level in
+                    // order GAR: a person outside the house is listed the house's words only (up to the owner's level)
+                    ForEach(
+                        Array(HearthOwnRule.shown(outside: outside, words: sw.reading?.words ?? []).enumerated()),
+                        id: \.element
+                    ) { i, level in
                         if i > 0 {
                             HearthPalette.hairline.frame(height: 1)
                         }
@@ -417,6 +427,16 @@ struct HearthPicker: View {
                 .background(HearthPalette.card, in: RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(HearthPalette.hairline, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 14))
+
+                if outside {
+                    Text(HearthOwnWords.levelsLine)
+                        .font(.system(size: 15))
+                        .foregroundStyle(HearthPalette.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 12)
+                        .accessibilityIdentifier("hw.picker.own.line")
+                }
 
                 if let line {
                     Text(line)
@@ -498,9 +518,14 @@ struct HearthPicker: View {
         return out
     }
 
+    /// Order GAR: the house's answer says this phone is a person outside the house.
+    private var outside: Bool {
+        sw.reading?.outside == true
+    }
+
     private func pick(_ level: HearthLevel) {
         line = nil
-        guard HearthSwitchRule.needsPIN(level) else {
+        guard HearthOwnRule.needsPIN(level, outside: outside) else { // order GAR: never a PIN outside the house
             asking = nil
             send(level, pin: nil)
             return

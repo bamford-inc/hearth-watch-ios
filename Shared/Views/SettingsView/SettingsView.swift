@@ -30,6 +30,10 @@ struct SettingsView: View {
     @Router
     private var router
 
+    // Hearth Watch (order GAR): the house's last answer, which says whether this phone is a person outside the house
+    @ObservedObject
+    private var hearthSwitch = HearthSwitch.shared
+
     init() {
         let userID = Container.shared.userSessionManager().currentSession?.user.id ?? "default"
         #if os(iOS)
@@ -45,10 +49,16 @@ struct SettingsView: View {
         Form(systemImage: "gearshape.fill") {
             // Hearth Watch (order CGH): no user, server, dashboard or Switch User rows; signing out is Hearth and Home's
             // Hearth Watch (order CGL): House, the one section that belongs to the house
-            HearthHouseSection()
-            customizeSection
-            diagnosticsSection
-            HearthAboutSection() // Hearth Watch (order FZG): About, the build, its source and the notices
+            // Hearth Watch (order GAR): a person outside the house, by the kind the house's answer carries, has "My
+            // profile" in its place and nothing else; a phone of the household has House and the rest, as before
+            if HearthOwnRule.ownPage(outside: hearthSwitch.shown?.outside) {
+                HearthOwnSection { router.dismiss() }
+            } else if HearthOwnRule.housePage(outside: hearthSwitch.shown?.outside, outsideSignIn: HearthOutside.isOutside) {
+                HearthHouseSection()
+                customizeSection
+                diagnosticsSection
+                HearthAboutSection() // Hearth Watch (order FZG): About, the build, its source and the notices
+            }
         }
         #if os(iOS)
         .navigationTitle(L10n.settings)
