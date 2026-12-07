@@ -162,6 +162,9 @@ final class HearthSwitch: ObservableObject {
         let (status, data) = await Self.call("GET", token: m.token, body: nil)
         if status == 200 {
             took(data, why: why)
+        } else if m.source == .outside, status == 401 || status == 403 {
+            // order GAP: taken out (or gone): the gate reads the house again (line 64)
+            NotificationCenter.default.post(name: HearthOutside.recheck, object: nil)
         }
     }
 

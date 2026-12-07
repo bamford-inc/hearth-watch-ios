@@ -44,6 +44,8 @@ enum HearthScreen: Equatable {
     case codeCard
     case notOpen
     case open
+    /// Order GAP: a person outside the house taken out (line 64).
+    case outsideShut
 }
 
 /// GET /media/switch, the two fields the gate reads.
@@ -93,15 +95,20 @@ struct TokenAnswer {
         self.serverID = serverID
     }
 
-    /// Every field present and the two addresses real URLs, else nil.
-    static func parse(_ data: Data?) -> TokenAnswer? {
+    /// Every field present and the two addresses real URLs, else nil. Order GAP: for a person outside the house
+    /// (`outside`) any `lan_url` is ignored and the public name stands in both places: they are given no house address.
+    static func parse(_ data: Data?, outside: Bool = false) -> TokenAnswer? {
         guard let data, let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let user = obj["user_id"] as? String, !user.isEmpty,
               let token = obj["access_token"] as? String, !token.isEmpty,
-              let lan = (obj["lan_url"] as? String).flatMap(URL.init(string:)), lan.scheme != nil,
               let pub = (obj["public_url"] as? String).flatMap(URL.init(string:)), pub.scheme != nil,
               let server = obj["server_id"] as? String, !server.isEmpty
         else { return nil }
+
+        if outside {
+            return TokenAnswer(userID: user, accessToken: token, lanURL: pub, publicURL: pub, serverID: server)
+        }
+        guard let lan = (obj["lan_url"] as? String).flatMap(URL.init(string:)), lan.scheme != nil else { return nil }
 
         return TokenAnswer(userID: user, accessToken: token, lanURL: lan, publicURL: pub, serverID: server)
     }

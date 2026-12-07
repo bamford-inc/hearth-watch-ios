@@ -59,7 +59,8 @@ final class HearthHome: ObservableObject {
 
         let d = UserDefaults.standard
         let serverID = d.string(forKey: Self.serverIDKey) ?? session.server.id
-        let lan = d.string(forKey: Self.lanKey).flatMap(URL.init(string:)) ?? HearthCap.lanURL
+        // order GAP: a person outside the house is given no house address: no probe, the public name only
+        let lan: URL? = HearthOutside.isOutside ? nil : d.string(forKey: Self.lanKey).flatMap(URL.init(string:)) ?? HearthCap.lanURL
         let pub = d.string(forKey: Self.publicKey).flatMap(URL.init(string:)) ?? HearthCap.publicURL
 
         var answerID: String?

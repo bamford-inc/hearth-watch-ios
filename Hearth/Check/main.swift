@@ -159,7 +159,7 @@ check("seed: HearthSeed.seed is called only by the gate", seedCalls == ["HearthG
 let gateSeed = body(of: "private func seed(", in: gate)
 check(
     "seed: the gate seeds only after POST media/token and TokenAnswer.parse",
-    gateSeed.contains("call(\"POST\", \"media/token\"") && gateSeed.contains("TokenAnswer.parse(data)")
+    gateSeed.contains("call(\"POST\", \"media/token\"") && gateSeed.contains("TokenAnswer.parse(data") // order GAP: parse(data, outside:)
         && gateSeed.range(of: "media/token")!.lowerBound < gateSeed.range(of: "HearthSeed.seed(")!.lowerBound
 )
 check("seed: a TokenAnswer can only be made by parse (private init)", (sources["HearthRules.swift"] ?? "").contains("private init(userID"))
@@ -257,11 +257,12 @@ let rawPrints = sources.filter { $0.key != "AppHealth.swift" && $0.key != "House
     }
 
 check(
-    "log: the only raw prints are the Debug HWPERF, HWPROOF, (order CGJ) HWPLAY, (order CGK) HWSWITCH and (order CGL) HWHOUSE and (order CJJ) HWFILTER and (order CPV) HWLIVE and (order DAZ) HWOFFLINE and (order DQC) HWSTOP and (order DQG) HWFIT and (order DQI) HWEND and (order GAO) HWASK lines",
+    "log: the only raw prints are the Debug HWPERF, HWPROOF, (order CGJ) HWPLAY, (order CGK) HWSWITCH and (order CGL) HWHOUSE and (order CJJ) HWFILTER and (order CPV) HWLIVE and (order DAZ) HWOFFLINE and (order DQC) HWSTOP and (order DQG) HWFIT and (order DQI) HWEND and (order GAO) HWASK and (order GAP) HWOUT and HWNET lines",
     rawPrints.allSatisfy {
         $0.contains("HWPERF") || $0.contains("HWPROOF") || $0.contains("HWPLAY") || $0.contains("HWSWITCH") || $0.contains("HWHOUSE") || $0
             .contains("HWFILTER") || $0.contains("HWLIVE") || $0.contains("\"HWOFFLINE \"") || $0.contains("\"HWSTOP ") || $0
-            .contains("\"HWFIT ") || $0.contains("\"HWEND ") || $0.contains("\"HWASK sent status=")
+            .contains("\"HWFIT ") || $0.contains("\"HWEND ") || $0.contains("\"HWASK sent status=") || $0.contains("\"HWOUT ")
+            || $0.contains("\"HWNET ")
     },
     rawPrints.joined(separator: " | ")
 )
@@ -3956,7 +3957,11 @@ check(
 check(
     "ask: the token is kept with setOwn in the app's own group, and only there (GAO)",
     gaoSend.contains("HearthKeychain.setOwn(HearthAskKeys.tokenItem, token)")
-        && sources.filter { $0.value.contains("HearthAskKeys.tokenItem") }.keys.sorted() == ["HearthGate.swift", "HearthNameCard.swift"]
+        && sources.filter { $0.value.contains("HearthAskKeys.tokenItem") }.keys.sorted() == [
+            "HearthGate.swift",
+            "HearthNameCard.swift",
+            "HearthOutside.swift"
+        ] // order GAP: the kept token read there too
 )
 check(
     "ask: no log line carries the name or the token (GAO)",
@@ -3984,6 +3989,173 @@ check(
     gaoCard.contains("model.showCodeCard()") && gaoCard.contains("HearthAboutPage()")
         && body(of: "func showCodeCard()", in: gaoGate).contains("screen = .codeCard")
         && !body(of: "func showCodeCard()", in: gaoGate).contains("URLRequest")
+)
+
+// Order GAP [via Ultra]: the calm line for a person outside the house, section 4 lines 63 to 65 and section 5h groups AB
+// (steps 285 to 293) and AF (steps 320 to 324).
+func gapLine(_ n: Int) -> String {
+    script.components(separatedBy: "\n## 4.")
+        .dropFirst()
+        .joined()
+        .components(separatedBy: "\n\(n). **")
+        .dropFirst()
+        .first?
+        .components(separatedBy: "\n\(n + 1). ")
+        .first ?? ""
+}
+
+let gapL63 = gapLine(63), gapL64 = gapLine(64), gapL65 = gapLine(65)
+check(
+    "calm line: lines 63, 64 and 65 and steps 285, 292, 316 and 320 read from the script (GAP)",
+    !gapL63.isEmpty && !gapL64.isEmpty && !gapL65.isEmpty && !gaoStep(285).isEmpty && !gaoStep(320).isEmpty
+)
+check(
+    "calm line: line 63 holds the asked screen's words (GAP)",
+    [HearthOutsideWords.asked, HearthOutsideWords.yourWords, HearthOutsideWords.nothingElse, HearthOutsideWords.about]
+        .allSatisfy { gapL63.contains("\"" + $0 + "\"") }
+)
+check(
+    "calm line: step 285's words, in order (GAP)",
+    quotes(gaoStep(285)) == [
+        HearthOutsideWords.asked,
+        HearthOutsideWords.yourWords,
+        HearthOutsideWords.nothingElse,
+        HearthOutsideWords.about
+    ],
+    quotes(gaoStep(285)).joined(separator: " | ")
+)
+check(
+    "calm line: line 64 and step 316 hold the not-open words (GAP)",
+    gapL64.contains("\"" + HearthOutsideWords.shutTitle + "\"") && gapL64.contains("\"" + HearthOutsideWords.shutBody + "\"")
+        && Array(quotes(gaoStep(316)).prefix(2)) == [HearthOutsideWords.shutTitle, HearthOutsideWords.shutBody]
+)
+check(
+    "calm line: line 65 and step 320 hold the full line and OK (GAP)",
+    gapL65.contains("\"" + HearthOutsideWords.full + "\"") && gapL65.contains("\"" + HearthOutsideWords.ok + "\"")
+        && quotes(gaoStep(320)) == [HearthOutsideWords.full, HearthOutsideWords.ok]
+)
+check("calm line: step 292's ran-out line (GAP)", quotes(gaoStep(292)).first == HearthOutsideWords.ranOut)
+check("calm line: line 63 reads again every 20 seconds (GAP)", gapL63.contains("every 20 seconds") && HearthOutsideRule.every == 20)
+check(
+    "calm line: no sentence carries Jellyfin, Swiftfin, server, token, transcode, policy or PIN (GAP)",
+    [
+        HearthOutsideWords.yourWords,
+        HearthOutsideWords.nothingElse,
+        HearthOutsideWords.shutTitle,
+        HearthOutsideWords.shutBody,
+        HearthOutsideWords.full,
+        HearthOutsideWords.ranOut
+    ]
+        .allSatisfy { w in !["Jellyfin", "Swiftfin", "server", "token", "transcode", "policy", "PIN"].contains { w.contains($0) } }
+)
+
+func gapAsk(_ status: Int, _ json: String?) -> HearthAskState {
+    HearthAskState.read(status: status, data: json.map { Data($0.utf8) })
+}
+
+check(
+    "ask read: keyed on the house's state word and code, never its sentences (GAP)",
+    gapAsk(200, #"{"state": "waiting", "words": ["maple", "lantern"]}"#) == .waiting(["maple", "lantern"])
+        && gapAsk(200, #"{"state": "waiting", "words": ["one"]}"#) == .waiting([])
+        && gapAsk(200, #"{"state": "in"}"#) == .letIn && gapAsk(200, #"{"state": "shut"}"#) == .shut
+        && gapAsk(200, #"{"state": "later", "error": "The house has been asked."}"#) == .noAnswer
+        && gapAsk(200, "not json") == .noAnswer && gapAsk(401, nil) == .gone(status: 401) && gapAsk(404, nil) == .gone(status: 404)
+        && gapAsk(0, nil) == .noAnswer && gapAsk(503, #"{"state": "in"}"#) == .noAnswer
+        && gapAsk(403, #"{"error": "The house has closed this sign-in for now."}"#) == .noAnswer
+)
+check(
+    "ask read: the gate's move: waiting the asked screen, in the shelf, shut line 64, gone the name card (GAP)",
+    HearthOutsideRule.next(.waiting(["a", "b"]), letIn: false) == .asked && HearthOutsideRule.next(.letIn, letIn: false) == .open
+        && HearthOutsideRule.next(.shut, letIn: false) == .shut && HearthOutsideRule.next(.shut, letIn: true) == .shut
+        && HearthOutsideRule.next(.letIn, letIn: true) == .open
+)
+check(
+    "ask read: a waiting ask's 401 is step 292's ran-out card; a let-in person gone, or a 404, the plain card (GAP)",
+    HearthOutsideRule.next(.gone(status: 401), letIn: false) == .nameCard(ranOut: true)
+        && HearthOutsideRule.next(.gone(status: 404), letIn: false) == .nameCard(ranOut: false)
+        && HearthOutsideRule.next(.gone(status: 401), letIn: true) == .nameCard(ranOut: false)
+)
+check(
+    "ask read: no answer keeps the asked screen while waiting, and the kept shelf once let in (GAP)",
+    HearthOutsideRule.next(.noAnswer, letIn: false) == .asked && HearthOutsideRule.next(.noAnswer, letIn: true) == .open
+)
+check(
+    "ask read: the house's two words, else the kept ones (closed and opened with no answer, the same screen) (GAP)",
+    HearthOutsideRule.words(.waiting(["maple", "lantern"]), kept: ["x", "y"]) == ["maple", "lantern"]
+        && HearthOutsideRule.words(.noAnswer, kept: ["x", "y"]) == ["x", "y"] && HearthOutsideRule.words(.noAnswer, kept: []) == []
+)
+
+func gapSeat(_ status: Int, _ json: String?) -> HearthSeatAnswer {
+    HearthSeatRule.answer(status: status, data: json.map { Data($0.utf8) })
+}
+
+check(
+    "seat: only the house's free false holds a play back; 401 and 403 read the house again; else it plays (GAP)",
+    gapSeat(200, #"{"free": false}"#) == .full && gapSeat(200, #"{"free": true}"#) == .play
+        && gapSeat(503, #"{"error": "x"}"#) == .play && gapSeat(0, nil) == .play && gapSeat(200, "{}") == .play
+        && gapSeat(403, nil) == .recheck && gapSeat(401, nil) == .recheck
+)
+let gapTok = #"{"user_id": "u1", "access_token": "a1", "lan_url": "http://10.0.0.5:8096", "public_url": "https://films.example", "server_id": "s1"}"#
+let gapTokNoLan = #"{"user_id": "u1", "access_token": "a1", "public_url": "https://films.example", "server_id": "s1"}"#
+let gapOut = TokenAnswer.parse(Data(gapTok.utf8), outside: true)
+check(
+    "token: a person outside the house is given no house address: lan_url ignored, the public name in both places (GAP)",
+    gapOut?.lanURL.absoluteString == "https://films.example" && gapOut?.publicURL.absoluteString == "https://films.example"
+        && TokenAnswer.parse(Data(gapTokNoLan.utf8), outside: true)?.publicURL.absoluteString == "https://films.example"
+        && TokenAnswer.parse(Data(gapTokNoLan.utf8)) == nil
+        && TokenAnswer.parse(Data(gapTok.utf8))?.lanURL.absoluteString == "http://10.0.0.5:8096"
+)
+let gapGate = sources["HearthGate.swift"] ?? ""
+let gapOutsideFile = sources["HearthOutside.swift"] ?? ""
+let gapDecide = body(of: "private func decide(why: String)", in: gapGate)
+check(
+    "gate: a let-in person's kept token is read at the house before any kept shelf is drawn (GAP)",
+    (gapDecide.range(of: "if m.source == .outside {")?.lowerBound ?? gapDecide.endIndex)
+        < (gapDecide.range(of: "let reach = HearthReach.shared")?.lowerBound ?? gapDecide.startIndex)
+)
+check(
+    "gate: no house key, LAN proof or GET /media/server for a person outside the house (GAP)",
+    gapDecide.contains("if m.source != .outside { // order GAP: a person outside the house is given no house address")
+        && gapDecide.contains("if m.source != .outside { // order GAP: GET /media/server")
+        && gapGate.contains("TokenAnswer.parse(data, outside: m.source == .outside)")
+        && gapGate.contains("home: m.source != .outside && (HearthLink.home || HearthDebug.seedAtHome)")
+        && (sources["HearthPlay.swift"] ?? "").contains("let lan: URL? = HearthOutside.isOutside ? nil :")
+)
+check(
+    "outside: every call goes to the house's public name, with the kept token (GAP)",
+    body(of: "static func call(_ path: String, token: String)", in: gapOutsideFile).contains("HearthLink.tunnel.appending(path: path)")
+        && !gapOutsideFile.contains("HearthLink.base") && !gapOutsideFile.contains("HearthLink.lan")
+)
+check(
+    "gate: lines 63 and 64 read again every 20 s while they show; a refused call reads the house again (GAP)",
+    gapGate.contains("try? await Task.sleep(for: .seconds(HearthOutsideRule.every))")
+        && gapGate.contains(".onReceive(NotificationCenter.default.publisher(for: HearthOutside.recheck))")
+        && (sources["HearthSwitch.swift"] ?? "").contains("NotificationCenter.default.post(name: HearthOutside.recheck")
+)
+let gapPlay = read("Shared/Coordinators/Navigation/PlayMediaAction.swift")
+check(
+    "play: a person outside the house asks GET /media/seat before the player; full is line 65 in place of it (GAP)",
+    gapPlay.contains("if HearthOutside.isOutside {") && gapPlay.contains("guard await HearthSeat.shared.ask() == .play else { return }")
+        && body(of: "func ask() async -> HearthSeatAnswer", in: gapOutsideFile).contains("HearthOutside.call(\"media/seat\"")
+        && gapGate.contains(".fullScreenCover(isPresented: $seat.full)")
+)
+check(
+    "outside: the HWOUT and HWNET lines are Debug only (GAP)",
+    gapOutsideFile.components(separatedBy: "#if DEBUG\n        NSLog(\"%@\", \"HWOUT ").count == 3
+        && gapOutsideFile.contains("#if DEBUG\n/// Debug only: every request")
+)
+check(
+    "outside: the kept token is never logged, and taken out keeps it (only a gone ask drops it) (GAP)",
+    !gapOutsideFile.components(separatedBy: "\n")
+        .contains { ($0.contains("HearthLog.line(") || $0.contains("NSLog(")) && $0.contains("\\(token") } && body(
+            of: "static func drop()",
+            in: gapOutsideFile
+        ).contains("setOwn(HearthAskKeys.tokenItem, nil)")
+        && !(gapGate.components(separatedBy: "        case .shut:\n")
+            .dropFirst()
+            .first?
+            .components(separatedBy: "case let .nameCard")
+            .first ?? "drop()").contains("drop()")
 )
 
 print("\(passed + failed) checks, \(passed) passed, \(failed) failed")

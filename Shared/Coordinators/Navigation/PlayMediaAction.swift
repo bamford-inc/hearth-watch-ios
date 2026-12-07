@@ -21,6 +21,16 @@ struct PlayMediaAction {
     func callAsFunction(intent: PlaybackIntent) {
         guard let userSession = Container.shared.currentUserSession(), HearthStopEnd.mayStart(intent) else { return }
 
+        // Hearth Watch order GAP: a person outside the house asks the house for a seat first (HearthOutside.swift)
+        if HearthOutside.isOutside {
+            Task { @MainActor in
+                guard await HearthSeat.shared.ask() == .play else { return }
+
+                present(.videoPlayer(session: Container.shared.mediaPlayerManager().play(intent: intent, userSession: userSession)))
+            }
+            return
+        }
+
         let session = Container.shared.mediaPlayerManager().play(
             intent: intent,
             userSession: userSession

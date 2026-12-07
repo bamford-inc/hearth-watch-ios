@@ -11,7 +11,8 @@ import Foundation
 import UIKit
 
 struct HearthMember {
-    enum Source: String { case shared, own }
+    /// Order GAP: `outside`, a let-in person outside the house signing in with the ask's kept token.
+    enum Source: String { case shared, own, outside }
     let token: String
     let device: String
     let key: String?
@@ -44,6 +45,10 @@ final class HearthHousehold: ObservableObject {
         if let t = HearthKeychain.getOwn(HearthKeys.tokenItem), let d = HearthKeychain.getOwn(HearthKeys.deviceItem) {
             return HearthMember(token: t, device: d, key: HearthKeychain.getOwn(HearthKeys.keyItem), source: .own)
         }
+        // order GAP: the ask's kept token, once the house said `in` (or `shut`) for it; never a house key
+        if let t = HearthOutside.token, HearthOutside.isLetIn(t) {
+            return HearthMember(token: t, device: ownDeviceID(), key: nil, source: .outside)
+        }
         return nil
     }
 
@@ -57,6 +62,9 @@ final class HearthHousehold: ObservableObject {
 
         case .shared:
             UserDefaults.standard.set(Self.fingerprint(m.token), forKey: Self.refusedSharedKey)
+
+        case .outside:
+            HearthOutside.drop() // order GAP
         }
         HearthLog.line("household (\(m.source.rawValue)) refused by the house: forgotten")
     }

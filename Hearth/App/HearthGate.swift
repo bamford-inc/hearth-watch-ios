@@ -34,6 +34,11 @@ final class HearthGateModel: ObservableObject {
     private var again = false
     /// Order GAO: the person tapped "I have a household code" on the name card; back clears it.
     private var wantsCode = false
+    /// Order GAP: the house's two words for the kept ask (line 63), and step 292's mark on the name card.
+    @Published
+    private(set) var askWords: [String] = []
+    @Published
+    var ranOut = false
     private static let launched = Date()
     private static var perfLogged = false
     private static var healthStarted = false
@@ -65,6 +70,9 @@ final class HearthGateModel: ObservableObject {
         guard !healthStarted else { return }
 
         healthStarted = true
+        #if DEBUG
+        URLProtocol.registerClass(HearthNetLog.self) // order GAP: the walk reads what the phone asked
+        #endif
         _ = launched // the gate's clock starts here, at the first frame, not at the first decision
         AppHealth.start(app: "hearthwatch", home: "shelf", send: HearthHealth.send)
     }
@@ -83,9 +91,22 @@ final class HearthGateModel: ObservableObject {
             }
             // order GAO: the name card first; a kept ask shows the asked screen, never the name card again
             let asking = HearthKeychain.getOwn(HearthAskKeys.tokenItem) != nil
+            if asking, askWords.isEmpty {
+                askWords = HearthOutside.keptWords
+            }
             screen = HearthFirstRule.screen(asking: asking, wantsCode: wantsCode)
             HearthLog.line("gate (\(why)): no household: \(screen)")
+            // order GAP: a kept ask is read at the house (line 63): waiting, let in, taken out or gone
+            if screen == .asked, let token = HearthOutside.token {
+                await outside(token, letIn: false)
+            }
             return
+        }
+
+        // order GAP: a let-in person's kept token: the house's word first, before any kept shelf is drawn (line 64)
+        if m.source == .outside {
+            let goOn = await outside(m.token, letIn: true)
+            guard goOn else { return }
         }
 
         // order CGI: a phone the house last opened to draws its kept shelf at once; the house is asked behind it
@@ -99,7 +120,11 @@ final class HearthGateModel: ObservableObject {
             HearthLog.line("gate (\(why)): open on the kept answer, the house asked behind")
         }
 
-        await HearthLink.check(keyHex: household.houseKey(for: m))
+        var houseKey: String?
+        if m.source != .outside { // order GAP: a person outside the house is given no house address, no LAN proof
+            houseKey = await household.houseKey(for: m)
+        }
+        await HearthLink.check(keyHex: houseKey)
         let lanAsked = HearthLink.home
         var (status, data) = await call("GET", "media/switch", token: m.token)
         var lanStatus: Int?
@@ -147,8 +172,10 @@ final class HearthGateModel: ObservableObject {
         }
         if good {
             // order CGJ: the cap read on every open, then at home or away by the house's own id
-            let (capStatus, capData) = await call("GET", "media/server", token: m.token)
-            HearthCap.took(status: capStatus, data: capData)
+            if m.source != .outside { // order GAP: GET /media/server names house addresses; not asked from outside
+                let (capStatus, capData) = await call("GET", "media/server", token: m.token)
+                HearthCap.took(status: capStatus, data: capData)
+            }
             await HearthHome.shared.check(why: why, opening: true)
             screen = .open
             HearthLog.line("gate (\(why)): open")
@@ -184,14 +211,18 @@ final class HearthGateModel: ObservableObject {
             await signedOut(m)
             return false
         }
-        guard status == 200, let answer = TokenAnswer.parse(data) else {
+        guard status == 200, let answer = TokenAnswer.parse(data, outside: m.source == .outside) else {
             HearthLog.line("POST /media/token answered \(status)")
             return false
         }
 
         do {
             // order DUM: the Debug -hwSeedAtHome seeds as on the house's Wi-Fi
-            try await HearthSeed.seed(answer, home: HearthLink.home || HearthDebug.seedAtHome, device: m.device)
+            try await HearthSeed.seed(
+                answer,
+                home: m.source != .outside && (HearthLink.home || HearthDebug.seedAtHome), // order GAP
+                device: m.device
+            )
             return true
         } catch {
             HearthLog.line("seeding failed: \(error.localizedDescription)")
@@ -230,6 +261,48 @@ final class HearthGateModel: ObservableObject {
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, data)
     }
 
+    /// Order GAP: GET /media/ask with the kept token and the gate's move (HearthOutsideRule). True: on to the household's
+    /// own path (the token call, the seed, the shelf) with the let-in person's token.
+    @discardableResult
+    private func outside(_ token: String, letIn: Bool) async -> Bool {
+        let state = await HearthOutside.read(token)
+        switch HearthOutsideRule.next(state, letIn: letIn) {
+        case .asked:
+            askWords = HearthOutsideRule.words(state, kept: HearthOutside.keptWords)
+            HearthOutside.keptWords = askWords
+            screen = .asked
+            return false
+
+        case .open:
+            guard letIn else {
+                HearthOutside.markLetIn(token)
+                HearthLog.line("gate (outside): let in: on to the shelf")
+                again = true // the household path now finds the let-in person
+                return false
+            }
+
+            return true
+
+        case .shut:
+            if !letIn {
+                HearthOutside.markLetIn(token)
+            }
+            screen = .outsideShut
+            HearthLog.line("gate (outside): taken out: the not-open screen")
+            return false
+
+        case let .nameCard(ranOut):
+            if letIn {
+                await HearthSeed.clear()
+            }
+            HearthOutside.drop()
+            askWords = []
+            self.ranOut = ranOut
+            screen = .nameCard
+            return false
+        }
+    }
+
     /// Order GAO: "I have a household code" opens the code card of line 14; nothing is sent to the house.
     func showCodeCard() {
         wantsCode = true
@@ -258,7 +331,9 @@ final class HearthGateModel: ObservableObject {
 enum HearthHealth {
     @MainActor
     static func send(_ body: Data) async -> Bool {
-        guard let m = HearthHousehold.shared.current() else { return false }
+        guard let m = HearthHousehold.shared.current(), m.source != .outside else { return false }
+
+        // order GAP
 
         var req = URLRequest(url: HearthLink.base.appending(path: "app/health"), timeoutInterval: 15)
         req.httpMethod = "POST"
@@ -289,6 +364,10 @@ struct HearthGate: View {
     @ObservedObject
     private var stopEnd = HearthStopEnd.shared
 
+    /// Order GAP: line 65 in place of the player.
+    @ObservedObject
+    private var seat = HearthSeat.shared
+
     var body: some View {
         ZStack {
             switch model.screen {
@@ -300,8 +379,12 @@ struct HearthGate: View {
                     .screenTiming("name-card")
 
             case .asked:
-                HearthAskedView()
+                HearthAskedView(words: model.askWords)
                     .screenTiming("asked")
+
+            case .outsideShut:
+                HearthOutsideShutView()
+                    .screenTiming("outside-shut")
 
             case .codeCard:
                 HearthCodeCard(model: model)
@@ -329,6 +412,10 @@ struct HearthGate: View {
                         .overlay(alignment: .bottomLeading) {
                             HearthPerfMark()
                         }
+                        .fullScreenCover(isPresented: $seat.full) {
+                            // order GAP: line 65 in place of the player; OK goes back to where Play was tapped
+                            HearthFullView { seat.full = false }
+                        }
                         .screenTiming("shelf")
                 } else {
                     HearthCanvas()
@@ -355,6 +442,20 @@ struct HearthGate: View {
 
                 await model.run(why: "recheck")
             }
+        }
+        .task(id: (model.screen == .asked || model.screen == .outsideShut) && scenePhase == .active) {
+            // order GAP: lines 63 and 64 are read again every 20 s while they show
+            guard model.screen == .asked || model.screen == .outsideShut, scenePhase == .active else { return }
+
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(HearthOutsideRule.every))
+                guard !Task.isCancelled else { return }
+
+                await model.run(why: "every 20 s")
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: HearthOutside.recheck)) { _ in
+            Task { await model.run(why: "the house refused a call") } // order GAP
         }
         .onChange(of: userSessionManager.state) { _, state in
             guard state == .signedOut, model.screen == .open else { return }

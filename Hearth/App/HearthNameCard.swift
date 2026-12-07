@@ -126,13 +126,14 @@ struct HearthNameCard: View {
                 .onChange(of: typed) { _, _ in
                     refusal = nil
                 }
-            Text(refusal ?? HearthNameWords.help)
+            // order GAP: step 292's line stands in the helper's place when the last ask ran out
+            Text(refusal ?? (model.ranOut ? HearthOutsideWords.ranOut : HearthNameWords.help))
                 .font(.system(size: 16))
                 .foregroundStyle(refusal == nil ? HearthPalette.secondary : HearthPalette.ember)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
                 .padding(.leading, 2)
-                .accessibilityIdentifier(refusal == nil ? "hw.name.help" : "hw.name.refusal")
+                .accessibilityIdentifier(refusal != nil ? "hw.name.refusal" : model.ranOut ? "hw.name.ranout" : "hw.name.help")
             Button(action: send) {
                 Text(HearthNameWords.button)
                     .font(.system(size: 18, weight: .semibold, design: .rounded))
@@ -191,29 +192,13 @@ struct HearthNameCard: View {
             switch outcome {
             case .asked:
                 focused = false
+                model.ranOut = false
                 await model.run(why: "asked")
 
             case let .refused(line):
                 // the field keeps what was typed; one plain sentence under it
                 refusal = line
             }
-        }
-    }
-}
-
-/// Step 284: the card gives way to one calm screen. Its first sentence only; the two words, the lines under them and
-/// the move to the shelf are order GAP's (line 63).
-struct HearthAskedView: View {
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            HearthCanvas()
-            Text(HearthNameWords.asked)
-                .font(.system(size: 26, weight: .semibold, design: .rounded))
-                .foregroundStyle(HearthPalette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 126)
-                .padding(.horizontal, 44)
-                .accessibilityIdentifier("hw.asked.title")
         }
     }
 }
