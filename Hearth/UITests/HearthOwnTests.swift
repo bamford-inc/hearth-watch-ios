@@ -193,8 +193,10 @@ final class HearthOwnTests: XCTestCase {
     private func shelfTitles(_ a: XCUIApplication) -> Set<String> {
         var seen = Set<String>()
         for _ in 0 ..< 4 {
-            for b in a.buttons.allElementsBoundByIndex where b.frame.height > 80 && !b.label.isEmpty {
-                seen.insert(b.label)
+            // one snapshot of the tree, read whole: a poster button read one by one can go while the home redraws
+            // ("Failed to get matching snapshot", the rerun of order GAR, 2026-12-07)
+            if let tree = try? a.snapshot() {
+                posters(tree, into: &seen)
             }
             a.swipeUp(velocity: .slow)
             usleep(400_000)
@@ -203,6 +205,15 @@ final class HearthOwnTests: XCTestCase {
             a.swipeDown(velocity: .fast)
         }
         return seen
+    }
+
+    private func posters(_ e: XCUIElementSnapshot, into seen: inout Set<String>) {
+        if e.elementType == .button, e.frame.height > 80, !e.label.isEmpty {
+            seen.insert(e.label)
+        }
+        for c in e.children {
+            posters(c, into: &seen)
+        }
     }
 
     private func pick(_ a: XCUIApplication, _ word: String) {
