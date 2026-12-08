@@ -145,7 +145,9 @@ final class HearthOutsideShelfTests: XCTestCase {
     private func pill(_ a: XCUIApplication) -> String {
         let p = a.buttons["hw.pill"].firstMatch
         let note = label(a, "hw.pill.note")
-        return (p.exists ? p.label : "-") + (note == "-" ? "" : " | " + note)
+        // the stop part is the pill's value (Stops at ...), as every stop test reads it; the label is the level alone
+        let stop = p.exists ? ((p.value as? String) ?? "") : ""
+        return (p.exists ? p.label : "-") + (stop.isEmpty ? "" : " | " + stop) + (note == "-" ? "" : " | " + note)
     }
 
     private func openPill(_ a: XCUIApplication) -> Bool {
