@@ -49,6 +49,9 @@ struct UserViewLibrary: PagingLibrary {
                     !excludedLibraryIDs.contains(patch.value.id ?? "")
             }
             .hearthLiveLast { $0.value.collectionType == .livetv } // Hearth Watch (order CPV): under Movies and Shows
+            .filter {
+                HearthOutsideShelf.liveShown(outside: HearthOutsideShelf.isOutside) || $0.value.collectionType != .livetv
+            } // order GAS
     }
 
     func materialize(_ page: [ItemPatch], pageState: LibraryPageState) throws -> [UserViewLibraryElement] {

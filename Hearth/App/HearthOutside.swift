@@ -185,6 +185,18 @@ final class HearthNetLog: URLProtocol {
 }
 #endif
 
+extension URLSessionConfiguration {
+
+    /// Order GAS: in Debug, HearthNetLog names each request of this configuration's sessions (Jellyfin's own too, method
+    /// and path only), so a walk reads what a phone outside the house asked of the server. Release: unchanged.
+    var hearthNetLogged: URLSessionConfiguration {
+        #if DEBUG
+        protocolClasses = [HearthNetLog.self] + (protocolClasses ?? [])
+        #endif
+        return self
+    }
+}
+
 // MARK: - The three calm screens (order GAN's calm-line render: the name card's canvas, words on one left edge)
 
 /// Order GAN's fixes to calm-line-2: the three messages start at one height, About sits a little higher.

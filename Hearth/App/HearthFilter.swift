@@ -150,6 +150,9 @@ final class HearthFilter: ObservableObject {
 
     /// The house's address of the moment, then the tunnel when that one says nothing (the gate's way).
     static func call(_ method: String, _ path: String, query: String?, token: String, body: Data?) async -> (Int, Data?) {
+        if HearthOutsideShelf.holds(house: path, outside: HearthOutsideShelf.isOutside) { // order GAS
+            return HearthOutsideShelf.held(method, path)
+        }
         var out = await once(method, path, base: HearthLink.base, query: query, token: token, body: body)
         if out.0 == 0, HearthLink.base != HearthLink.tunnel {
             out = await once(method, path, base: HearthLink.tunnel, query: query, token: token, body: body)

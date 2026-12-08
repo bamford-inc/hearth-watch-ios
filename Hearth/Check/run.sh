@@ -23,12 +23,13 @@
 # Order GAO [via Engineer]: also Hearth/App/HearthNameCardRules.swift.
 # Order GAQ [via Ultra]: also Hearth/App/HearthPeopleRules.swift.
 # Order GAR [via Ultra]: also Hearth/App/HearthOwnRules.swift.
+# Order GAS [via Ultra]: also Hearth/App/HearthOutsideShelfRules.swift.
 #   ~/build/HearthWatch/Hearth/Check/run.sh [user script]
 # The script defaults to ~/build/HearthWatch-tools/USER-SCRIPT.md (copied from the desk by copy_to_mac.sh).
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${TMPDIR:-/tmp}/hearthcheck-$$"
-xcrun swiftc -O -module-name HearthCheck "$ROOT/Hearth/App/HearthConfig.swift" "$ROOT/Hearth/App/HearthRules.swift" "$ROOT/Hearth/App/HearthShelfRules.swift" "$ROOT/Hearth/App/HearthPlayRules.swift" "$ROOT/Hearth/App/HearthSwitchRules.swift" "$ROOT/Hearth/App/HearthHouseRules.swift" "$ROOT/Hearth/App/HearthFilterRules.swift" "$ROOT/Hearth/App/Filter/HearthFiltersRules.swift" "$ROOT/Hearth/App/Filter/HearthPlayerFiltersRules.swift" "$ROOT/Hearth/App/Filter/HearthWordsRules.swift" "$ROOT/Hearth/App/HearthSeriesRules.swift" "$ROOT/Hearth/App/HearthSeriesShelfRules.swift" "$ROOT/Hearth/App/HearthLiveRules.swift" "$ROOT/Hearth/App/HearthOfflineRules.swift" "$ROOT/Hearth/App/HearthOfflineTimerRules.swift" "$ROOT/Hearth/App/HearthOfflineListRules.swift" "$ROOT/Hearth/App/HearthGuideRules.swift" "$ROOT/Hearth/App/HearthGuideGridRules.swift" "$ROOT/Hearth/App/HearthStopRules.swift" "$ROOT/Hearth/App/HearthAboutRules.swift" "$ROOT/Hearth/App/HearthNameCardRules.swift" "$ROOT/Hearth/App/HearthOutsideRules.swift" "$ROOT/Hearth/App/HearthPeopleRules.swift" "$ROOT/Hearth/App/HearthOwnRules.swift" \
+xcrun swiftc -O -module-name HearthCheck "$ROOT/Hearth/App/HearthConfig.swift" "$ROOT/Hearth/App/HearthRules.swift" "$ROOT/Hearth/App/HearthShelfRules.swift" "$ROOT/Hearth/App/HearthPlayRules.swift" "$ROOT/Hearth/App/HearthSwitchRules.swift" "$ROOT/Hearth/App/HearthHouseRules.swift" "$ROOT/Hearth/App/HearthFilterRules.swift" "$ROOT/Hearth/App/Filter/HearthFiltersRules.swift" "$ROOT/Hearth/App/Filter/HearthPlayerFiltersRules.swift" "$ROOT/Hearth/App/Filter/HearthWordsRules.swift" "$ROOT/Hearth/App/HearthSeriesRules.swift" "$ROOT/Hearth/App/HearthSeriesShelfRules.swift" "$ROOT/Hearth/App/HearthLiveRules.swift" "$ROOT/Hearth/App/HearthOfflineRules.swift" "$ROOT/Hearth/App/HearthOfflineTimerRules.swift" "$ROOT/Hearth/App/HearthOfflineListRules.swift" "$ROOT/Hearth/App/HearthGuideRules.swift" "$ROOT/Hearth/App/HearthGuideGridRules.swift" "$ROOT/Hearth/App/HearthStopRules.swift" "$ROOT/Hearth/App/HearthAboutRules.swift" "$ROOT/Hearth/App/HearthNameCardRules.swift" "$ROOT/Hearth/App/HearthOutsideRules.swift" "$ROOT/Hearth/App/HearthPeopleRules.swift" "$ROOT/Hearth/App/HearthOwnRules.swift" "$ROOT/Hearth/App/HearthOutsideShelfRules.swift" \
   "$ROOT/Hearth/UITests/HearthHiddenTable.swift" "$ROOT/Hearth/Check/main.swift" -o "$OUT" 2>&1 \
   | grep -v "^$" || true
 [ -x "$OUT" ] || { echo "the check did not compile"; exit 2; }

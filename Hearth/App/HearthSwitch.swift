@@ -121,6 +121,7 @@ final class HearthSwitch: ObservableObject {
         let changed = reading.map { $0.shape != r.shape } ?? false
         HearthStopClock.took(houseNow: r.houseNow)
         reading = r
+        HearthOutsideShelf.answered = r.outside // order GAS: the kind the house's answer carries
         if let data {
             UserDefaults.standard.set(data, forKey: Self.lastKey) // order DVQ: the pill with nothing connected
         }
@@ -222,6 +223,9 @@ final class HearthSwitch: ObservableObject {
 
     /// The house's address of the moment, then the tunnel when that one says nothing (the gate's way).
     static func call(_ method: String, path: String = "media/switch", token: String, body: [String: Any]?) async -> (Int, Data?) {
+        if HearthOutsideShelf.holds(house: path, outside: HearthOutsideShelf.isOutside) { // order GAS
+            return HearthOutsideShelf.held(method, path)
+        }
         var out = await once(method, path: path, base: HearthLink.base, token: token, body: body)
         if out.0 == 0, HearthLink.base != HearthLink.tunnel {
             out = await once(method, path: path, base: HearthLink.tunnel, token: token, body: body)

@@ -128,6 +128,9 @@ final class HearthHouse: ObservableObject {
 
     /// The house's address of the moment, then the tunnel when that one says nothing (the gate's way).
     static func call(_ method: String, _ path: String, token: String, body: [String: String]?) async -> (Int, Data?) { // GAQ: People's too
+        if HearthOutsideShelf.holds(house: path, outside: HearthOutsideShelf.isOutside) { // order GAS
+            return HearthOutsideShelf.held(method, path)
+        }
         var out = await once(method, path, base: HearthLink.base, token: token, body: body)
         if out.0 == 0, HearthLink.base != HearthLink.tunnel {
             out = await once(method, path, base: HearthLink.tunnel, token: token, body: body)

@@ -20,10 +20,11 @@ enum HearthDownloadsRow {
 
     /// The row in Media: never on a pinned profile (HearthOfflineList.rowShown).
     static var shown: Bool {
-        HearthOfflineList.rowShown(
-            pinned: HearthSwitch.shared.reading?.pinned,
-            films: HearthOffline.shared.shown(pill: HearthReach.shared.mode).count
-        )
+        HearthOutsideShelf.downloadsShown(outside: HearthOutsideShelf.isOutside) // order GAS
+            && HearthOfflineList.rowShown(
+                pinned: HearthSwitch.shared.reading?.pinned,
+                films: HearthOffline.shared.shown(pill: HearthReach.shared.mode).count
+            )
     }
 
     /// The list, as the second line under line 4's line opens it.

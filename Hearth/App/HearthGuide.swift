@@ -116,7 +116,9 @@ final class HearthGuide: ObservableObject {
     private static func client(_ userSession: UserSession) -> JellyfinClient {
         JellyfinClient(
             configuration: .swiftfinConfiguration(url: userSession.client.configuration.url, accessToken: userSession.client.accessToken),
-            sessionConfiguration: URLSessionConfiguration.ephemeral.mutating(\.timeoutIntervalForRequest, with: 20)
+            sessionConfiguration: URLSessionConfiguration.ephemeral
+                .mutating(\.timeoutIntervalForRequest, with: 20)
+                .hearthNetLogged // order GAS: Debug only
         )
     }
 }

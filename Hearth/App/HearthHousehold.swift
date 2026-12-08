@@ -40,13 +40,16 @@ final class HearthHousehold: ObservableObject {
            UserDefaults.standard.string(forKey: Self.refusedSharedKey) != Self.fingerprint(t)
         {
             let key = HearthKeychain.readShared(HearthKeys.keyItem) ?? HearthKeychain.getOwn(HearthKeys.keyItem)
+            HearthOutsideShelf.letIn = false // order GAS
             return HearthMember(token: t, device: d, key: key, source: .shared)
         }
         if let t = HearthKeychain.getOwn(HearthKeys.tokenItem), let d = HearthKeychain.getOwn(HearthKeys.deviceItem) {
+            HearthOutsideShelf.letIn = false // order GAS
             return HearthMember(token: t, device: d, key: HearthKeychain.getOwn(HearthKeys.keyItem), source: .own)
         }
         // order GAP: the ask's kept token, once the house said `in` (or `shut`) for it; never a house key
         if let t = HearthOutside.token, HearthOutside.isLetIn(t) {
+            HearthOutsideShelf.letIn = true // order GAS: the house let this ask in, a person outside the house
             return HearthMember(token: t, device: ownDeviceID(), key: nil, source: .outside)
         }
         return nil

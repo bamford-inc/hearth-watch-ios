@@ -186,6 +186,8 @@ struct HearthStopPart: View {
         // order DQE: a pinned person's part reads that person's stop time (always Family mode); its row is its head
         // order DVQ (walk DVF step 260): before a house PIN exists, no stop time is offered (line 44)
         let family = other != nil || ((r?.family ?? false) && (r?.pinSet ?? false))
+            // order GAS: a person outside the house has no PIN anywhere: their own lines show in Family mode
+            || HearthOutsideShelf.stopLines(family: r?.family ?? false, pinSet: r?.pinSet ?? false, outside: HearthOutsideShelf.isOutside)
         let s = other.map { $0.standing(houseNow: houseNow) } ?? r?.stop
         let lines = HearthStopRule.lines(family: family, pinned: pinned, standing: s, houseNow: houseNow)
 
@@ -218,7 +220,11 @@ struct HearthStopPart: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14))
             }
 
-            if let under = HearthStopRule.under(family: family, pinned: pinned, standing: s) {
+            if let under = HearthOutsideShelf.under( // order GAS: no line about a PIN outside the house
+                HearthStopRule.under(family: family, pinned: pinned, standing: s),
+                pinLine: HearthStopWords.rule,
+                outside: HearthOutsideShelf.isOutside
+            ) {
                 Text(under)
                     .font(.system(size: 15))
                     .foregroundStyle(HearthPalette.secondary)
@@ -350,6 +356,11 @@ struct HearthStopPart: View {
 
     /// Order DQE: later or lift draws the pad; a pinned profile never does, and before a house PIN line 3's sentence.
     private func begin(_ move: HearthStopRule.Move, at: TimeInterval?) {
+        // order GAS: a person outside the house moves their own stop time later or lifts it with nothing asked
+        if other == nil, !HearthOutsideShelf.asksPIN(HearthStopRule.asksPIN(move), outside: HearthOutsideShelf.isOutside) {
+            freeMove(move, at: at)
+            return
+        }
         guard HearthStopRule.padFor(move, pinned: pinned) else { return }
         guard sw.reading?.pinSet == true else {
             ask = nil
@@ -361,6 +372,25 @@ struct HearthStopPart: View {
         picking = false
         ask = HearthStopAsk(move: move, at: at)
         pads.owner = padKey
+    }
+
+    /// Order GAS: later or lift on the person's own profile, outside the house: sent as it is, no PIN, no pad.
+    private func freeMove(_ move: HearthStopRule.Move, at: TimeInterval?) {
+        ask = nil
+        line = nil
+        busy = true
+        Task {
+            let answer = await sw.stopOwn(at: at, move: move)
+            busy = false
+            switch answer {
+            case .done:
+                picking = false
+                done()
+
+            case let .sentence(s), let .locked(s), let .wrong(s):
+                line = s
+            }
+        }
     }
 
     private func send(_ at: TimeInterval, standing s: HearthStopRule.Standing?) {

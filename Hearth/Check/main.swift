@@ -257,12 +257,12 @@ let rawPrints = sources.filter { $0.key != "AppHealth.swift" && $0.key != "House
     }
 
 check(
-    "log: the only raw prints are the Debug HWPERF, HWPROOF, (order CGJ) HWPLAY, (order CGK) HWSWITCH and (order CGL) HWHOUSE and (order CJJ) HWFILTER and (order CPV) HWLIVE and (order DAZ) HWOFFLINE and (order DQC) HWSTOP and (order DQG) HWFIT and (order DQI) HWEND and (order GAO) HWASK and (order GAP) HWOUT and HWNET lines",
+    "log: the only raw prints are the Debug HWPERF, HWPROOF, (order CGJ) HWPLAY, (order CGK) HWSWITCH and (order CGL) HWHOUSE and (order CJJ) HWFILTER and (order CPV) HWLIVE and (order DAZ) HWOFFLINE and (order DQC) HWSTOP and (order DQG) HWFIT and (order DQI) HWEND and (order GAO) HWASK and (order GAP) HWOUT and HWNET and (order GAS) HWHELD lines",
     rawPrints.allSatisfy {
         $0.contains("HWPERF") || $0.contains("HWPROOF") || $0.contains("HWPLAY") || $0.contains("HWSWITCH") || $0.contains("HWHOUSE") || $0
             .contains("HWFILTER") || $0.contains("HWLIVE") || $0.contains("\"HWOFFLINE \"") || $0.contains("\"HWSTOP ") || $0
             .contains("\"HWFIT ") || $0.contains("\"HWEND ") || $0.contains("\"HWASK sent status=") || $0.contains("\"HWOUT ")
-            || $0.contains("\"HWNET ")
+            || $0.contains("\"HWNET ") || $0.contains("\"HWHELD ")
     },
     rawPrints.joined(separator: " | ")
 )
@@ -4454,6 +4454,86 @@ check(
     !garOwnFile.contains("PIN") && !garOwnFile.contains("\"House") && !garOwnFile.contains("Unfiltered")
         && !garOwnFile.contains("NSLog(") && !garOwnFile.contains("print(") && !garOwnFile.contains("URL(string:")
         && !garOwnFile.contains("HearthHouse")
+)
+
+// MARK: - Order GAS: what is not drawn for a person outside the house (section 5h group AG, steps 325 to 332) [via Ultra]
+
+let gasRulesFile = sources["HearthOutsideShelfRules.swift"] ?? ""
+let gasStopFile = sources["HearthStop.swift"] ?? "", gasPinFile = sources["HearthStopPin.swift"] ?? ""
+let gasLibFile = read("Shared/Objects/Libraries/UserViewLibrary.swift")
+let gasCalls = [sources["HearthSwitch.swift"] ?? "", sources["HearthFilter.swift"] ?? "", sources["HearthHouse.swift"] ?? ""]
+check(
+    "outside shelf: the kind is the house's switch answer, or before it the house's let-in, never a list in the build (GAS)",
+    HearthOutsideShelf.outside(answered: true, letIn: false) && HearthOutsideShelf.outside(answered: nil, letIn: true)
+        && !HearthOutsideShelf.outside(answered: false, letIn: false) && !HearthOutsideShelf.outside(answered: nil, letIn: false)
+        && garSwitchFile.contains("HearthOutsideShelf.answered = r.outside")
+        && (sources["HearthHousehold.swift"] ?? "").contains("HearthOutsideShelf.letIn = true")
+        && !gasRulesFile.contains("walkout")
+)
+check(
+    "outside shelf: no Live TV row and no Downloads row in Media, no download control under Play; a household phone's as before (GAS)",
+    !HearthOutsideShelf.liveShown(outside: true) && HearthOutsideShelf.liveShown(outside: false)
+        && !HearthOutsideShelf.downloadsShown(outside: true) && HearthOutsideShelf.downloadsShown(outside: false)
+        && gasLibFile.contains("HearthOutsideShelf.liveShown(outside: HearthOutsideShelf.isOutside) || $0.value.collectionType != .livetv")
+        && (sources["HearthOfflineList.swift"] ?? "").contains("HearthOutsideShelf.downloadsShown(outside: HearthOutsideShelf.isOutside)")
+        && (sources["HearthOfflineViews.swift"] ?? "")
+        .contains("HearthOutsideShelf.downloadsShown(outside: HearthOutsideShelf.isOutside), // order GAS")
+)
+check(
+    "outside shelf: no living room TV row and no other person under Other screens outside the house; a household phone's rows as before (GAS)",
+    HearthOutsideShelf.otherRows([1, 2], outside: true).isEmpty && HearthOutsideShelf.otherRows([1, 2], outside: false) == [1, 2]
+        && gasPinFile.contains("let rows = HearthOutsideShelf.otherRows(")
+)
+check(
+    "outside shelf: a stop time on their own profile: its lines in Family mode with no PIN, later and lift ask nothing, no PIN line; a household phone's as before (GAS)",
+    HearthOutsideShelf.stopLines(family: true, pinSet: false, outside: true)
+        && !HearthOutsideShelf.stopLines(family: false, pinSet: false, outside: true)
+        && !HearthOutsideShelf.stopLines(family: true, pinSet: false, outside: false)
+        && HearthOutsideShelf.stopLines(family: true, pinSet: true, outside: false)
+        && [HearthStopRule.Move.later, .lift].allSatisfy {
+            !HearthOutsideShelf.asksPIN(HearthStopRule.asksPIN($0), outside: true)
+                && HearthOutsideShelf.asksPIN(HearthStopRule.asksPIN($0), outside: false)
+        }
+        && HearthOutsideShelf.under(HearthStopWords.rule, pinLine: HearthStopWords.rule, outside: true) == nil
+        && HearthOutsideShelf.under(HearthStopWords.rule, pinLine: HearthStopWords.rule, outside: false) == HearthStopWords.rule
+        && HearthOutsideShelf.under(HearthStopWords.levelFirst, pinLine: HearthStopWords.rule, outside: true) == HearthStopWords.levelFirst
+        && gasStopFile.contains("pinLine: HearthStopWords.rule,")
+        && HearthStopRule.body(at: nil, for: nil, pin: nil, move: .lift).keys.sorted() == ["lift"]
+        && HearthStopRule.body(at: 100, for: nil, pin: nil, move: .later).keys.sorted() == ["at"]
+        && body(of: "private func freeMove(", in: gasStopFile).contains("sw.stopOwn(at: at, move: move)")
+        && body(of: "func stopOwn(", in: gasPinFile).contains("stopMove(at: at, for: nil, pin: nil, move: move)")
+        && gasStopFile
+        .contains("if other == nil, !HearthOutsideShelf.asksPIN(HearthStopRule.asksPIN(move), outside: HearthOutsideShelf.isOutside) {")
+)
+check(
+    "outside shelf: the house routes the fence closes are never asked from outside the house, the ones it opens are; a household phone asks all (GAS)",
+    [
+        "media/offline",
+        "media/offline/ask",
+        "media/offline/renew",
+        "media/offline/release",
+        "media/tv-code",
+        "media/cast",
+        "media/pin",
+        "media/unrated",
+        "media/words",
+        "/media/offline/ask",
+        "hearth-offline/ask/1"
+    ]
+        .allSatisfy { HearthOutsideShelf.holds(house: $0, outside: true) && !HearthOutsideShelf.holds(house: $0, outside: false) }
+        && HearthOutsideShelf.openHouse.allSatisfy { !HearthOutsideShelf.holds(house: $0, outside: true) }
+        && !HearthOutsideShelf.holds(house: "media/filter/track/abc", outside: true)
+        && !HearthOutsideShelf.holds(house: "media/offlinex", outside: true)
+        && HearthOutsideShelf.held("GET", "media/offline").0 == 404 && HearthOutsideShelf.held("GET", "media/offline").1 == nil
+        && gasCalls
+        .allSatisfy { $0.contains("if HearthOutsideShelf.holds(house: path, outside: HearthOutsideShelf.isOutside) { // order GAS") }
+)
+check(
+    "outside shelf: Jellyfin's live TV routes read as such and a film's do not; Debug names every Jellyfin request (GAS)",
+    HearthOutsideShelf.liveRoute(server: "/LiveTv/Channels") && HearthOutsideShelf.liveRoute(server: "/LiveTv/Programs")
+        && !HearthOutsideShelf.liveRoute(server: "/Items/abc/PlaybackInfo") && !HearthOutsideShelf.liveRoute(server: "/UserViews")
+        && read("Shared/Extensions/URLSessionConfiguration.swift").contains(".hearthNetLogged")
+        && garOutsideFile.contains("var hearthNetLogged: URLSessionConfiguration {")
 )
 
 print("\(passed + failed) checks, \(passed) passed, \(failed) failed")

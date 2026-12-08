@@ -13,6 +13,6 @@ extension URLSessionConfiguration {
     /// A session configuration object built upon the default
     /// configuration with values for Swiftfin.
     static let swiftfin: URLSessionConfiguration = {
-        .default.mutating(\.timeoutIntervalForRequest, with: 20)
+        .default.mutating(\.timeoutIntervalForRequest, with: 20).hearthNetLogged // Hearth Watch (order GAS): Debug only
     }()
 }

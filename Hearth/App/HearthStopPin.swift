@@ -87,6 +87,15 @@ extension HearthSwitch {
     }
 }
 
+extension HearthSwitch {
+
+    /// Order GAS: a person outside the house moves their own stop time later or lifts it: POST /media/stop with no PIN
+    /// and no `for` (the house's fence, order GAC, lets that phone ask its own stop time only).
+    func stopOwn(at: TimeInterval?, move: HearthStopRule.Move) async -> HearthSwitchRule.Answer {
+        await stopMove(at: at, for: nil, pin: nil, move: move)
+    }
+}
+
 // MARK: - What a stop part asks the pad for
 
 struct HearthStopAsk: Equatable {
@@ -201,14 +210,17 @@ struct HearthStopOthers: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            let rows = HearthStopRule.screenRows(
-                sw.reading?.screens ?? [],
-                pinned: sw.reading?.pinned ?? true,
-                houseNow: HearthStopClock.houseNow
-            ) + HearthStopRule.otherRows(
-                sw.reading?.others ?? [],
-                pinned: sw.reading?.pinned ?? true,
-                houseNow: HearthStopClock.houseNow
+            let rows = HearthOutsideShelf.otherRows( // order GAS: no living room TV and no other person outside the house
+                HearthStopRule.screenRows(
+                    sw.reading?.screens ?? [],
+                    pinned: sw.reading?.pinned ?? true,
+                    houseNow: HearthStopClock.houseNow
+                ) + HearthStopRule.otherRows(
+                    sw.reading?.others ?? [],
+                    pinned: sw.reading?.pinned ?? true,
+                    houseNow: HearthStopClock.houseNow
+                ),
+                outside: HearthOutsideShelf.isOutside
             )
             if !rows.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {

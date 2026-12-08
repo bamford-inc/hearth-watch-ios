@@ -67,6 +67,7 @@ struct HearthOfflineControl: View {
     private var drawn: some View {
         let phase = offline.phase(id)
         if item.type == .movie,
+           HearthOutsideShelf.downloadsShown(outside: HearthOutsideShelf.isOutside), // order GAS
            HearthOfflineRule.controlShown(pinned: sw.reading?.pinned, onDevice: phase != .none)
         {
             let failed = id.map { offline.couldNot.contains($0) } ?? false
