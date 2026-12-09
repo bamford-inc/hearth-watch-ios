@@ -1,5 +1,5 @@
 {
-  "originHash" : "e930b4eee421af04e4e5bc5144afa95b3ab22fb8ffca8cf44f7fe39ad7562c92",
+  "originHash" : "96e93ac06b99d6cbb5354ab1a2fb4be80d2e1a98f10fb70540eef776950f1f2f",
   "pins" : [
     {
       "identity" : "blurhashkit",
@@ -204,8 +204,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/LePips/StatefulMacro",
       "state" : {
-        "revision" : "afb27fb5d49e1ee92097286a712e2f448be28fb2",
-        "version" : "0.2.0"
+        "revision" : "52eb1e8501d406b0680f347d1a13ad4e66043484"
       }
     },
     {

@@ -12,7 +12,7 @@
 // the app the simulator holds), the source link reads the fork's address and is a link, and the page holds one notice
 // per pin of Package.resolved (HW_PINS, counted by the walk from the fork) plus the build's four inside rows (MPVUI's own since build 38,
 // order GCD; count by order GKB); one
-// notice opens to its text, and the pin with no licence file says so. Driven by tools/walk_fzg.sh.
+// notice opens to its text, and StatefulMacro reads MIT with no row reading no licence file (order HGD). Driven by tools/walk_fzg.sh.
 // Lines the walk reads: HWSTEP about PASS|FAIL (...), HWVALUE about.<key>='...', HWNOTICE <identifier>|<detail>.
 //
 
@@ -122,10 +122,28 @@ final class HearthAboutTests: XCTestCase {
         need(insideCount == 4, "\(insideCount) inside rows")
         need(!el(a, "hw.about.missing").exists, "the notices are missing")
 
-        // the pin with no licence file says so, nothing kinder
+        // StatefulMacro is pinned to a revision that holds its MIT licence (order HGD, build 46): its row reads MIT, and
+        // no row on the page reads that a pin has no licence file
         let sm = el(a, "hw.about.pkg.statefulmacro")
         value("statefulmacro", sm.exists ? sm.label : "-")
-        need(!sm.exists || sm.label.contains("No licence file at this pin"), "StatefulMacro's row")
+        need(sm.exists && sm.label.contains("MIT"), "StatefulMacro's row")
+        var noLicence = 0
+        for i in 0 ..< pkgCount where pkgs.element(boundBy: i).label.contains("No licence file at this pin") {
+            noLicence += 1
+        }
+        value("nolicence", String(noLicence))
+        need(noLicence == 0, "\(noLicence) rows read no licence file")
+        // one shot with StatefulMacro's row on screen, then back to the top as found
+        var up = 0
+        while sm.exists && !sm.isHittable && up < 12 {
+            a.swipeUp()
+            up += 1
+        }
+        sleep(1)
+        shot("about-5-statefulmacro")
+        for _ in 0 ..< up {
+            a.swipeDown()
+        }
 
         // the notices on screen, then one opened to its text
         a.scrollViews.firstMatch.swipeUp()
