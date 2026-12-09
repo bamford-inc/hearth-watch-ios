@@ -526,8 +526,11 @@ check(
 )
 check("hidden: the Settings header is the house's gear, not the borrowed app's mark", !settings.contains(".jellyfinBlobBlue"))
 check(
-    "hidden: casting stays off (the Chromecast switch defaults to off and its page is not offered)",
-    read("Shared/Services/SwiftfinDefaults.swift").contains("UserKey(\"experimentalChromecast\", default: false)")
+    "hidden: casting is gone (no Cast package, switch, menu or local network service; order HGH, ledger A0674)",
+    !read("Swiftfin.xcodeproj/project.pbxproj").contains("google-cast-ios-sdk")
+        && !read("Swiftfin/Resources/Info.plist").contains("NSBonjourServices")
+        && !read("Shared/Services/SwiftfinDefaults.swift").lowercased().contains("cast")
+        && !read("Shared/Objects/VideoPlayerActionButton.swift").contains("playbackDestination")
 )
 let cgiDebugOnly = cgiShelf.components(separatedBy: "#if DEBUG").dropFirst().first?.components(separatedBy: "#else").first ?? ""
 check(
@@ -1273,10 +1276,10 @@ let barFile = read("Shared/Views/VideoPlayer/Components/Toolbar/ActionButtons/Vi
 let playFile = read("Shared/Views/ItemView/Components/PlayButton.swift")
 let actionBarFile = read("Shared/Views/ItemView/Components/ItemView+ActionBar.swift")
 check(
-    "filter: upstream holds one line each: the observer after the segment observer, the caption where it is stored, the AirPlay rule, the line under Play",
+    "filter: upstream holds one line each: the observer after the segment observer, the caption where it is stored, the line under Play; the bar offers no other screen (order HGH)",
     itemFile.contains("segmentObservation = segments.observe(mediaSession)\n            HearthFilterObserver.start(self, mediaSession)")
         && captionFile.contains("self?.snapshot = HearthFilterCaption.blanked(snapshot)")
-        && barFile.contains("HearthFilterRule.airPlayOffered(on: HearthFilter.shared.playing?.on == true)")
+        && !barFile.contains("playbackDestination")
         && playFile.contains("hearthFilter.playAllowed(provider.item.id)")
         && actionBarFile.components(separatedBy: "HearthFilterPageLine(itemID: provider.item.id)").count == 2
 )

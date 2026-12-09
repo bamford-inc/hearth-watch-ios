@@ -24,7 +24,6 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
     case subtitles
     #if os(iOS)
     case gestureLock
-    case playbackDestination
     case hearthFilters // Hearth Watch (order CJP): Filters, in the menu on an adult's phone (Hearth/App/Filter)
     #endif
     case subtitleOffset
@@ -58,8 +57,6 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
         #if os(iOS)
         case .gestureLock:
             L10n.gestureLock
-        case .playbackDestination:
-            L10n.cast
         case .hearthFilters:
             HearthFiltersWords.filters
         #endif
@@ -115,7 +112,6 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
         case .audio: "speaker.wave.2.fill"
         case .audioOffset: "waveform.path"
         case .autoPlay: usesLiquidGlassSymbols ? "play.fill" : "play.circle.fill"
-        case .playbackDestination: "airplayvideo"
         case .hearthFilters: "slider.horizontal.3"
         case .gestureLock: usesLiquidGlassSymbols ? "lock.fill" : "lock.circle.fill"
         case .pictureInPicture: "pip.enter"
@@ -157,7 +153,7 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
 
     static var supportedCases: [Self] {
         #if os(iOS)
-        allCases.filter { $0 != .playbackDestination || Defaults[.Experimental.chromecast] }
+        allCases
         #elseif os(tvOS)
         allCases.filter { $0 != .pictureInPicture }
         #else
@@ -172,9 +168,6 @@ enum VideoPlayerActionButton: String, CaseIterable, Displayable, Equatable, Iden
             .playPreviousItem,
             .playNextItem,
         ]
-        #if os(iOS)
-        buttons.append(.playbackDestination)
-        #endif
         return buttons
     }()
 

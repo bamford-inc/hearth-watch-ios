@@ -396,12 +396,6 @@ extension Defaults.Keys {
             UserKey("experimentalServerConnectionAutoSwitch", default: false)
         }
 
-        #if os(iOS)
-        static var chromecast: Key<Bool> {
-            UserKey("experimentalChromecast", default: false)
-        }
-        #endif
-
         static var videoPlayerEPG: Key<Bool> {
             UserKey("experimentalVideoPlayerEPG", default: false)
         }

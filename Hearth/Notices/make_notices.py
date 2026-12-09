@@ -12,7 +12,7 @@
 # SourcePackages, refuses a checkout that is not at its pin, and writes HearthNotices.json into the app's resources:
 # one notice per pin with the licence file read from that checkout (and its NOTICE file, where one exists), then the
 # three things inside the build that are not pins of their own: the playback engine's notices (the Libmpv
-# xcframework's SOURCE_NOTICES.txt), the Google Cast framework's terms and bundled notices, and the app's own licence.
+# xcframework's SOURCE_NOTICES.txt) and the app's own licence.
 # A pin with no licence file says so in plain words and nothing kinder. Any failure fails the build, so the page
 # cannot fall behind the build.
 #
@@ -204,23 +204,6 @@ def inside(sp):
                  "licence": licence_name(read_text(os.path.join(mpvui, "LICENSE"))), "file": "LICENSE",
                  "text": "MPVUI 0.10.0 (github.com/LePips/MPVUI), held in this app's source as Hearth/MPVUI." + NL + NL
                  + read_text(os.path.join(mpvui, "LICENSE"))})
-
-    index = find_one(art, os.path.join("GoogleCastDynamicBinary", "OpenSourceLicenses", "oss_licenses_index.plist"))
-    if not index:
-        fail("the Google Cast framework's notices are not among the build's artifacts")
-    with open(index, "rb") as f:
-        entries = plistlib.load(f)
-    with open(os.path.join(os.path.dirname(index), "oss_licenses.bin"), "rb") as f:
-        blob = f.read()
-    parts = ["The Google Cast framework is Google's, used under the Google Cast SDK Additional Developer Terms of "
-             "Service. Casting is off in this app; the framework ships inside it. The open source notices Google "
-             "bundles with the framework follow."]
-    for e in sorted(entries, key=lambda e: e["name"].lower()):
-        body = blob[e["offset"]:e["offset"] + e["size"]].decode("utf-8", errors="replace").strip()
-        parts.append("----- " + e["name"] + " -----" + NL + NL + body)
-    rows.append({"id": "inside.googlecast", "kind": "inside", "name": "Google Cast framework", "version": "",
-                 "revision": "", "licence": "Google's terms", "file": "oss_licenses.bin",
-                 "text": (NL + NL).join(parts)})
 
     own = os.path.join(SRCROOT, "LICENSE.md")
     if not os.path.isfile(own):

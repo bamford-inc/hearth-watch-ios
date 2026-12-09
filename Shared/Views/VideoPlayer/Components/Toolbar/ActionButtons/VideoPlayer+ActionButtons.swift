@@ -30,11 +30,6 @@ extension VideoPlayer.PlaybackControls.Toolbar {
         @Environment(MediaSession.self)
         private var mediaSession
 
-        #if os(iOS)
-        @Default(.Experimental.chromecast)
-        private var isChromecastEnabled
-        #endif
-
         @FocusState
         private var focusedButton: String?
 
@@ -42,13 +37,8 @@ extension VideoPlayer.PlaybackControls.Toolbar {
             var filteredButtons = rawButtons
 
             #if os(iOS)
-            if !isChromecastEnabled {
-                filteredButtons.removeAll(equalTo: .playbackDestination)
-            }
-            // Hearth Watch (order CJJ): not offered while a row is on; nothing shows the mute holds on the other screen
-            if !HearthFilterRule.airPlayOffered(on: HearthFilter.shared.playing?.on == true) {
-                filteredButtons.removeAll(equalTo: .playbackDestination)
-            }
+            // Hearth Watch (order HGH, 2026-12-08, ledger A0674): the other-screen menu left with Google Cast, so
+            // nothing in the bar offers another screen (order CJJ's rule held it back while a row was on)
             #elseif os(tvOS)
             filteredButtons.removeAll(equalTo: .pictureInPicture)
             #endif
@@ -152,8 +142,6 @@ extension VideoPlayer.PlaybackControls.Toolbar {
             #if os(iOS)
             case .gestureLock:
                 GestureLock()
-            case .playbackDestination:
-                PlaybackDestination()
             case .hearthFilters:
                 HearthPlayerFiltersEntry()
             #endif

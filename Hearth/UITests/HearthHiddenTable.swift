@@ -117,14 +117,14 @@ enum HearthHiddenTable {
             pages: ["settings"],
             labels: ["Experimental"]
         ),
-        // upstream offers casting only behind the Experimental page's Chromecast switch (default off), so hiding
-        // that page hides casting; the check also reads that the switch's default stays off
+        // casting left the app with Google Cast (order HGH, 2026-12-08, ledger A0674); the walk still reads that
+        // no page shows a Cast label
         .init(
-            entry: "casting (the Chromecast switch of the Experimental page)",
+            entry: "casting (gone from the app)",
             file: settings,
             marker: "// Hearth Watch (order CGI): no Experimental row",
             pages: ["home", "film", "settings"],
-            labels: ["Cast", "Chromecast"]
+            labels: ["Cast"]
         ),
         // Order CPV [via Archiver]: Live TV on the Media tab left this table (the server decides who gets the row);
         // the row opens the channels, so upstream's landing with its guide, recordings and schedule is never reached
