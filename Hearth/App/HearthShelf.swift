@@ -203,7 +203,8 @@ enum HearthKept {
                 if !FileManager.default.fileExists(atPath: dir.appending(path: file).path) {
                     for source in item.imageSources(for: row.landscape ? .landscape : .portrait, size: .medium) {
                         guard let url = source.url,
-                              let (data, resp) = try? await URLSession.shared.data(from: url),
+                              let (data, resp) = try? await URLSession.shared
+                                .data(for: HearthPictureAuth.signed(URLRequest(url: url))), // order IBK
                               (resp as? HTTPURLResponse)?.statusCode == 200,
                               let img = UIImage(data: data)
                         else { continue }

@@ -4539,5 +4539,43 @@ check(
         && garOutsideFile.contains("var hearthNetLogged: URLSessionConfiguration {")
 )
 
+// Order IBK [via Engineer]: every picture asked with the person's token as the SDK's header; the app's own profile as /Users/Me.
+let ibkHouse = URL(string: "https://media.house.invalid")!
+check(
+    "pictures: the token rides as the SDK's own header, only to the house signed in to, never with no token (IBK)",
+    HearthPictureRule.header(token: "t", deviceID: "d", device: "p", client: "c", version: "1")
+        == "MediaBrowser DeviceId=d, Device=p, Client=c, Version=1, Token=t"
+        && HearthPictureRule.header(token: nil, deviceID: "d", device: "p", client: "c", version: "1") == nil
+        && HearthPictureRule.header(token: "", deviceID: "d", device: "p", client: "c", version: "1") == nil
+        && HearthPictureRule.sameHouse(URL(string: "https://media.house.invalid/Items/a/Images/Primary?tag=x")!, base: ibkHouse)
+        && HearthPictureRule.sameHouse(URL(string: "https://MEDIA.house.invalid:443/Users/a/Images/Primary")!, base: ibkHouse)
+        && HearthPictureRule.sameHouse(
+            URL(string: "http://lan.house.invalid:8096/Videos/a/Trickplay/320/0.jpg")!,
+            base: URL(string: "http://lan.house.invalid:8096/")!
+        )
+        && !HearthPictureRule.sameHouse(URL(string: "https://images.provider.invalid/t/p/a.jpg")!, base: ibkHouse)
+        && !HearthPictureRule.sameHouse(URL(string: "http://media.house.invalid/Items/a/Images/Primary")!, base: ibkHouse)
+        && !HearthPictureRule.sameHouse(URL(string: "https://media.house.invalid:8920/Items/a/Images/Primary")!, base: ibkHouse)
+)
+let ibkPipeline = read("Shared/Extensions/Nuke/ImagePipeline.swift")
+let ibkAuth = read("Hearth/App/HearthPictureAuth.swift")
+let ibkManager = read("Shared/Services/UserSession/UserSessionManager.swift")
+let ibkUsers = read("Shared/Services/UserSession/UserSession+Users.swift")
+let ibkSigned = "HearthPictureAuth.signed(URLRequest(url: url))"
+check(
+    "pictures: the three pipelines and the two kept-poster fetches sign each request; the app asks its own profile as /Users/Me (IBK)",
+    ibkPipeline.components(separatedBy: "config.dataLoader = HearthPictureLoader(dataLoader)").count == 3
+        && ibkPipeline.contains("ImagePipeline(configuration: .init(dataLoader: HearthPictureLoader(DataLoader())))")
+        && ibkAuth.contains("forHTTPHeaderField: \"Authorization\"")
+        && !ibkAuth.contains("ApiKey") && !ibkAuth.contains("queryAPIKey") && !ibkAuth.contains("NSLog") && !ibkAuth.contains("print(")
+        && ibkManager.contains("HearthPictureAuth.use(newSession?.client)")
+        && read("Hearth/App/HearthShelf.swift").contains(ibkSigned) && read("Hearth/App/HearthOffline.swift").contains(ibkSigned)
+        && !sources.values.contains { $0.contains(".data(from:") }
+        && [ibkManager, read("Shared/Objects/Libraries/UserViewLibrary.swift")]
+        .allSatisfy { !$0.contains("getUser(id:") && $0.contains("getCurrentUser()") }
+        && ibkUsers.contains("send(Paths.getCurrentUser)") && ibkUsers.contains("guard response.value.id == id else")
+        && ibkUsers.contains("guard response.value.id == user.id else") && !ibkUsers.contains("self.getUser(id: self.user.id)")
+)
+
 print("\(passed + failed) checks, \(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

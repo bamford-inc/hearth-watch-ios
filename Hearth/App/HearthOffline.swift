@@ -611,7 +611,8 @@ final class HearthOffline: ObservableObject {
         guard let id = item.id else { return }
 
         for source in item.imageSources(for: .portrait, size: .medium) {
-            guard let url = source.url, let (data, resp) = try? await URLSession.shared.data(from: url),
+            guard let url = source.url,
+                  let (data, resp) = try? await URLSession.shared.data(for: HearthPictureAuth.signed(URLRequest(url: url))), // order IBK
                   (resp as? HTTPURLResponse)?.statusCode == 200, let img = UIImage(data: data)
             else { continue }
 

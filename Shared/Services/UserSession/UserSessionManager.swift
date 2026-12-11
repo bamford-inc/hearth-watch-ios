@@ -249,7 +249,7 @@ final class UserSessionManager: ObservableObject {
 
         do {
             try await currentSession.server.updateServerInfo()
-            _ = try await currentSession.getUser(id: currentSession.user.id)
+            _ = try await currentSession.getCurrentUser() // Hearth Watch (order IBK): /Users/Me
 
             Defaults[.lastServerInformationRefreshDate] = Date.now
         } catch {
@@ -311,6 +311,7 @@ final class UserSessionManager: ObservableObject {
         await newSession?.willStart()
 
         currentSession = newSession
+        HearthPictureAuth.use(newSession?.client) // Hearth Watch (order IBK): the pictures' token
         Container.shared.currentUserSession.reset()
 
         if newSession == nil {

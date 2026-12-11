@@ -38,7 +38,7 @@ struct UserViewLibrary: PagingLibrary {
         let request = Paths.getUserViews(parameters: parameters)
 
         async let userViews = pageState.userSession.client.send(request)
-        async let currentUser = pageState.userSession.getUser(id: pageState.userSession.user.id)
+        async let currentUser = pageState.userSession.getCurrentUser() // Hearth Watch (order IBK): /Users/Me
 
         let excludedLibraryIDs = try await currentUser.value?.configuration?.myMediaExcludes ?? []
         let response = try await userViews

@@ -11,6 +11,7 @@
 // hour's one-minute play (order 2026-11-15-1914-CGJ, W7) [via Ultra]. Ours, MPL-2.0. Driven by tools/walk_cgj.sh as the
 // trial person `walk` on admin-marked trial simulators at the office (away from the house). Lines the walk reads: HWSTEP,
 // HWTIME. The app's own counters are its Debug HWPLAY log lines, read by the walk from the simulator's log.
+// Order IBK [via Engineer]: testIBKPictures, the shelf, a series and the scrub bar shot for build 48's pictures.
 //
 
 import ObjectiveC
@@ -175,6 +176,68 @@ final class HearthPlayTests: XCTestCase {
         print("HWTIME tree-after \(a.buttons.allElementsBoundByIndex.map { "\($0.label)|\($0.identifier)|\($0.isHittable)" })")
         print("HWTIME tree-other \(a.otherElements.allElementsBoundByIndex.prefix(30).map { "\($0.label)|\($0.identifier)" })")
         shot("tree")
+    }
+
+    // MARK: order IBK: pictures asked with the person's token (build 48) [via Engineer]
+
+    /// The home shelf, a film series (its tile on the home) and the player's scrub bar held mid-drag, each shot. The walk
+    /// reads the door's log for the run's picture requests; the simulator's screen is shot from the Mac during the hold.
+    func testIBKPictures() {
+        let a = XCUIApplication()
+        a.launch()
+        XCTAssertTrue(waitForLiveShelf(a), "the shelf did not draw")
+        sleep(8)
+        print("HWTIME ibk shelf images=\(a.images.count)")
+        shot("ibk-shelf")
+        a.swipeUp()
+        sleep(4)
+        shot("ibk-shelf-down")
+        a.swipeDown()
+        sleep(1)
+
+        // a film series' tile on the home's rows (order CLC): its label names its films
+        let series = a.staticTexts.matching(NSPredicate(format: "label ENDSWITH[c] ' films'")).firstMatch
+        if series.waitForExistence(timeout: 15) {
+            series.tap()
+            sleep(8)
+            print("HWTIME ibk series images=\(a.images.count)")
+            shot("ibk-series")
+            a.swipeUp()
+            sleep(4)
+            shot("ibk-series-down")
+            back(a)
+            sleep(2)
+        } else {
+            print("HWTIME ibk series none-found")
+        }
+
+        openFilm(a).tap()
+        let t0 = Date()
+        _ = waitMoved(a, from: t0)
+        sleep(6)
+        showControls(a)
+        let slider = a.sliders.firstMatch
+        print("HWTIME ibk slider=\(slider.exists) sliders=\(a.sliders.count)")
+        let from: XCUICoordinate
+        let to: XCUICoordinate
+        if slider.exists {
+            from = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+            to = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+        } else {
+            let w = a.windows.firstMatch
+            from = w.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.88))
+            to = w.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.88))
+        }
+        // the Mac's watcher (ibk_scrubshots.sh) shoots the screen while the bar is held
+        if let dir = env["HW_SHOTS"] {
+            try? Data("go".utf8).write(to: URL(fileURLWithPath: dir).appendingPathComponent("ibk-scrub-go"))
+        }
+        print("HWTIME ibk scrub-hold-start \(Int(Date().timeIntervalSince1970))")
+        from.press(forDuration: 0.4, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 8)
+        print("HWTIME ibk scrub-hold-end \(Int(Date().timeIntervalSince1970))")
+        shot("ibk-scrub-after")
+        pauseAndClose(a)
+        print("HWSTEP IBK PASS")
     }
 
     // MARK: step 10

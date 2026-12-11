@@ -48,6 +48,18 @@ extension UserSession {
         return record
     }
 
+    /// Hearth Watch (order IBK): the person's own profile, asked as `/Users/Me` (the outside door answers no
+    /// `/Users/{id}`). The same check as `getUser(id:)`: an answer for another id is refused.
+    func getCurrentUser() async throws -> UserRecord {
+        let response = try await send(Paths.getCurrentUser)
+        guard response.value.id == user.id else { throw UserStore.StoreError.invalidUserID }
+
+        let record = try users.record(for: response.value)
+        guard record.value != nil else { throw UserStore.StoreError.userUnavailable }
+
+        return record
+    }
+
     func observeUserChanges() {
         userChanges.removeAll()
         userRefresh?.cancel()
@@ -88,7 +100,7 @@ extension UserSession {
                         guard let self else { return }
 
                         do {
-                            _ = try await self.getUser(id: self.user.id)
+                            _ = try await self.getCurrentUser() // Hearth Watch (order IBK): /Users/Me
                         } catch is CancellationError {
                         } catch {
                             Logger.swiftfin().error("Unable to refresh current user: \(error.localizedDescription)")

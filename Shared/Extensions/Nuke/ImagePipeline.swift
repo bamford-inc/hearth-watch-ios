@@ -74,7 +74,7 @@ extension ImagePipeline.Swiftfin {
             logger: NetworkLogger.swiftfin(),
             delegate: nil
         )
-        config.dataLoader = dataLoader
+        config.dataLoader = HearthPictureLoader(dataLoader) // Hearth Watch (order IBK): the person's token on each picture
     }
 
     /// The `ImagePipeline` used for images that should have longer lifetimes and usable
@@ -89,11 +89,12 @@ extension ImagePipeline.Swiftfin {
             logger: NetworkLogger.swiftfin(),
             delegate: nil
         )
-        config.dataLoader = dataLoader
+        config.dataLoader = HearthPictureLoader(dataLoader) // Hearth Watch (order IBK): the person's token on each picture
     }
 
     /// An `ImagePipeline` for images to prevent more important images from losing their cache.
-    static let other: ImagePipeline = ImagePipeline(configuration: .withURLCache)
+    static let other: ImagePipeline =
+        ImagePipeline(configuration: .init(dataLoader: HearthPictureLoader(DataLoader()))) // Hearth Watch (order IBK)
 }
 
 final class SwiftfinImagePipelineDelegate: ImagePipeline.Delegate {
